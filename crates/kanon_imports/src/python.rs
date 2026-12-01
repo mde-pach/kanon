@@ -40,13 +40,20 @@ impl<'a> Visitor<'a> for Collector<'_> {
                 }
             }
             Stmt::ImportFrom(import) => {
-                let module = import.module.as_ref().map_or_default(|module| module.as_str().to_owned());
+                let module = import
+                    .module
+                    .as_ref()
+                    .map_or_default(|module| module.as_str().to_owned());
                 let specifier = format!("{}{module}", ".".repeat(import.level as usize));
                 for alias in &import.names {
                     let name = alias.name.as_str();
                     let mut candidates = Vec::new();
                     if name != "*" {
-                        candidates.push(if module.is_empty() { name.to_owned() } else { format!("{module}.{name}") });
+                        candidates.push(if module.is_empty() {
+                            name.to_owned()
+                        } else {
+                            format!("{module}.{name}")
+                        });
                     }
                     candidates.push(module.clone());
                     self.found.push(Found {
@@ -76,8 +83,12 @@ impl<'a> Visitor<'a> for Collector<'_> {
 }
 
 pub(crate) fn imports(text: &str) -> Result<Vec<Found>, (u32, String)> {
-    let parsed = ruff_python_parser::parse_module(text)
-        .map_err(|error| (line_of(text, error.location.start().to_usize()), error.error.to_string()))?;
+    let parsed = ruff_python_parser::parse_module(text).map_err(|error| {
+        (
+            line_of(text, error.location.start().to_usize()),
+            error.error.to_string(),
+        )
+    })?;
     let mut collector = Collector {
         text,
         type_checking: 0,
@@ -95,8 +106,13 @@ pub(crate) fn imports(text: &str) -> Result<Vec<Found>, (u32, String)> {
 /// walking up `__init__.py` files as Python does.
 pub(crate) fn import_roots(known: &BTreeSet<&Utf8Path>) -> Vec<Utf8PathBuf> {
     let mut roots = BTreeSet::new();
-    for path in known.iter().filter(|path| path.file_name() == Some("__init__.py")) {
-        let Some(mut package) = path.parent() else { continue };
+    for path in known
+        .iter()
+        .filter(|path| path.file_name() == Some("__init__.py"))
+    {
+        let Some(mut package) = path.parent() else {
+            continue;
+        };
         while let Some(parent) = package.parent() {
             if !known.contains(parent.join("__init__.py").as_path()) {
                 break;
@@ -129,7 +145,13 @@ pub(crate) fn resolve(
         if let Some(parent) = source.parent() {
             bases.push(parent.to_owned());
         }
-        bases.extend(roots.iter().filter(|root| !bases.contains(root)).cloned().collect::<Vec<_>>());
+        bases.extend(
+            roots
+                .iter()
+                .filter(|root| !bases.contains(root))
+                .cloned()
+                .collect::<Vec<_>>(),
+        );
         bases
     };
     for candidate in &import.candidates {
@@ -138,8 +160,14 @@ pub(crate) fn resolve(
             for part in candidate.split('.').filter(|part| !part.is_empty()) {
                 path.push(part);
             }
-            let options = [path.with_extension("py"), path.with_extension("pyi"), path.join("__init__.py"), path.join("__init__.pyi")];
-            let normalised = |option: &Utf8PathBuf| Utf8PathBuf::from(option.as_str().trim_start_matches("./"));
+            let options = [
+                path.with_extension("py"),
+                path.with_extension("pyi"),
+                path.join("__init__.py"),
+                path.join("__init__.pyi"),
+            ];
+            let normalised =
+                |option: &Utf8PathBuf| Utf8PathBuf::from(option.as_str().trim_start_matches("./"));
             if candidate.is_empty() {
                 // `from . import x` where x is not a module: the package itself.
                 let init = normalised(&base.join("__init__.py"));
@@ -148,7 +176,11 @@ pub(crate) fn resolve(
                 }
                 continue;
             }
-            if let Some(found) = options.iter().map(normalised).find(|option| known.contains(option.as_path())) {
+            if let Some(found) = options
+                .iter()
+                .map(normalised)
+                .find(|option| known.contains(option.as_path()))
+            {
                 return Some(found);
             }
         }
@@ -159,8 +191,12 @@ pub(crate) fn resolve(
 /// The module docstring, with its indentation removed as PEP 257 describes.
 pub(crate) fn module_docstring(text: &str) -> Option<String> {
     let parsed = ruff_python_parser::parse_module(text).ok()?;
-    let Some(Stmt::Expr(first)) = parsed.syntax().body.first() else { return None };
-    let Expr::StringLiteral(literal) = first.value.as_ref() else { return None };
+    let Some(Stmt::Expr(first)) = parsed.syntax().body.first() else {
+        return None;
+    };
+    let Expr::StringLiteral(literal) = first.value.as_ref() else {
+        return None;
+    };
     Some(dedent(literal.value.to_str()))
 }
 
@@ -176,7 +212,13 @@ fn dedent(docstring: &str) -> String {
     lines
         .iter()
         .enumerate()
-        .map(|(index, line)| if index == 0 { line.trim() } else { line.get(indent..).unwrap_or("").trim_end() })
+        .map(|(index, line)| {
+            if index == 0 {
+                line.trim()
+            } else {
+                line.get(indent..).unwrap_or("").trim_end()
+            }
+        })
         .collect::<Vec<_>>()
         .join("\n")
 }

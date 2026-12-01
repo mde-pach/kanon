@@ -54,7 +54,9 @@ impl Baseline {
     pub fn from_diagnostics(diagnostics: &[Diagnostic]) -> Self {
         let mut counts = BTreeMap::new();
         for diagnostic in diagnostics {
-            *counts.entry((diagnostic.rule.clone(), diagnostic.path.clone())).or_insert(0) += 1;
+            *counts
+                .entry((diagnostic.rule.clone(), diagnostic.path.clone()))
+                .or_insert(0) += 1;
         }
         Self { counts }
     }
@@ -71,7 +73,8 @@ impl Baseline {
             Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
             Err(error) => return Err(BaselineError::Io(path.to_owned(), error)),
         };
-        let file: File = serde_json::from_str(&text).map_err(|error| BaselineError::Format(path.to_owned(), error))?;
+        let file: File = serde_json::from_str(&text)
+            .map_err(|error| BaselineError::Format(path.to_owned(), error))?;
         let counts = file
             .entries
             .into_iter()
@@ -144,10 +147,14 @@ mod tests {
 
     #[test]
     fn covers_up_to_the_recorded_count_and_shrinks() {
-        let baseline = Baseline::from_diagnostics(&[diagnostic("a", "f.py"), diagnostic("a", "f.py")]);
+        let baseline =
+            Baseline::from_diagnostics(&[diagnostic("a", "f.py"), diagnostic("a", "f.py")]);
         let (new, shrunk) = baseline.apply(vec![diagnostic("a", "f.py"), diagnostic("b", "f.py")]);
         assert_eq!(new, vec![diagnostic("b", "f.py")]);
-        assert_eq!(shrunk, Baseline::from_diagnostics(&[diagnostic("a", "f.py")]));
+        assert_eq!(
+            shrunk,
+            Baseline::from_diagnostics(&[diagnostic("a", "f.py")])
+        );
     }
 
     #[test]
@@ -163,7 +170,11 @@ mod tests {
     #[test]
     fn intersect_never_grows() {
         let old = Baseline::from_diagnostics(&[diagnostic("a", "f.py")]);
-        let now = Baseline::from_diagnostics(&[diagnostic("a", "f.py"), diagnostic("a", "f.py"), diagnostic("b", "g.py")]);
+        let now = Baseline::from_diagnostics(&[
+            diagnostic("a", "f.py"),
+            diagnostic("a", "f.py"),
+            diagnostic("b", "g.py"),
+        ]);
         assert_eq!(now.intersect(&old), old);
     }
 }

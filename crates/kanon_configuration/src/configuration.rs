@@ -93,7 +93,10 @@ pub enum ConfigurationError {
 impl fmt::Display for ConfigurationError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::NotFound(start) => write!(f, "no {CONFIGURATION_FILE} found in {start} or any folder above it"),
+            Self::NotFound(start) => write!(
+                f,
+                "no {CONFIGURATION_FILE} found in {start} or any folder above it"
+            ),
             Self::Io(path, error) => write!(f, "{path}: {error}"),
             Self::Format(path, error) => write!(f, "{path}: {error}"),
         }
@@ -145,7 +148,10 @@ include = ["docs/guides"]
         let configuration = Configuration::parse(text, "kanon.toml".into()).unwrap();
         assert_eq!(configuration.local_hosts, ["localhost", "db"]);
         assert_eq!(configuration.entry_points[0].name, "Command line");
-        assert_eq!(configuration.docs.include, [Utf8PathBuf::from("docs/guides")]);
+        assert_eq!(
+            configuration.docs.include,
+            [Utf8PathBuf::from("docs/guides")]
+        );
     }
 
     #[test]

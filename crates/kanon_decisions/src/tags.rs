@@ -22,7 +22,8 @@ pub struct TagUse {
 /// The number in an `@adr-NNNN` tag, or `None` for other tags.
 fn decision_number(tag: &str) -> Option<u32> {
     let digits = tag.strip_prefix("@adr-")?;
-    (digits.len() == 4 && digits.bytes().all(|byte| byte.is_ascii_digit())).then(|| digits.parse().ok())?
+    (digits.len() == 4 && digits.bytes().all(|byte| byte.is_ascii_digit()))
+        .then(|| digits.parse().ok())?
 }
 
 /// Every `@adr-NNNN` tag in the parsed documents.
@@ -36,7 +37,9 @@ pub fn tag_uses(messages: &Messages) -> Vec<TagUse> {
 }
 
 fn collect(document: &GherkinDocument, uses: &mut Vec<TagUse>) {
-    let Some(feature) = &document.feature else { return };
+    let Some(feature) = &document.feature else {
+        return;
+    };
     let uri = document.uri.clone().unwrap_or_default();
     let mut add = |tags: &[Tag], scenarios: usize| {
         for tag in tags {
@@ -50,7 +53,8 @@ fn collect(document: &GherkinDocument, uses: &mut Vec<TagUse>) {
             }
         }
     };
-    let scenario_count = |children: &mut dyn Iterator<Item = &kanon_gherkin::Scenario>| children.count();
+    let scenario_count =
+        |children: &mut dyn Iterator<Item = &kanon_gherkin::Scenario>| children.count();
     let mut all = 0;
     for child in &feature.children {
         if let Some(scenario) = &child.scenario {
@@ -61,10 +65,19 @@ fn collect(document: &GherkinDocument, uses: &mut Vec<TagUse>) {
             }
         }
         if let Some(rule) = &child.rule {
-            let count = scenario_count(&mut rule.children.iter().filter_map(|child| child.scenario.as_ref()));
+            let count = scenario_count(
+                &mut rule
+                    .children
+                    .iter()
+                    .filter_map(|child| child.scenario.as_ref()),
+            );
             all += count;
             add(&rule.tags, count);
-            for scenario in rule.children.iter().filter_map(|child| child.scenario.as_ref()) {
+            for scenario in rule
+                .children
+                .iter()
+                .filter_map(|child| child.scenario.as_ref())
+            {
                 add(&scenario.tags, 1);
                 for examples in &scenario.examples {
                     add(&examples.tags, 1);
@@ -78,7 +91,10 @@ fn collect(document: &GherkinDocument, uses: &mut Vec<TagUse>) {
 /// Every accepted record is tagged by a scenario; no tag points at a superseded or missing record.
 #[must_use]
 pub fn check_tags(records: &[Record], uses: &[TagUse]) -> Vec<Diagnostic> {
-    let by_number: BTreeMap<u32, &Record> = records.iter().map(|record| (record.number, record)).collect();
+    let by_number: BTreeMap<u32, &Record> = records
+        .iter()
+        .map(|record| (record.number, record))
+        .collect();
     let mut diagnostics = Vec::new();
     for tag in uses {
         match by_number.get(&tag.number) {
@@ -94,7 +110,10 @@ pub fn check_tags(records: &[Record], uses: &[TagUse]) -> Vec<Diagnostic> {
                 Diagnostic::new(
                     "superseded-decision-tag",
                     tag.uri.as_str(),
-                    format!("@adr-{:04} names a decision that is {}.", tag.number, record.status),
+                    format!(
+                        "@adr-{:04} names a decision that is {}.",
+                        tag.number, record.status
+                    ),
                 )
                 .at_line(tag.line),
             ),
@@ -102,7 +121,10 @@ pub fn check_tags(records: &[Record], uses: &[TagUse]) -> Vec<Diagnostic> {
         }
     }
     for record in records.iter().filter(|record| !record.is_superseded()) {
-        if !uses.iter().any(|tag| tag.number == record.number && tag.scenarios > 0) {
+        if !uses
+            .iter()
+            .any(|tag| tag.number == record.number && tag.scenarios > 0)
+        {
             diagnostics.push(Diagnostic::new(
                 "untagged-decision",
                 record.path.clone(),
@@ -122,7 +144,9 @@ pub fn check_code(project: &Project) -> Vec<Diagnostic> {
         if !matches!(file.kind, FileKind::Code(_)) {
             continue;
         }
-        let Ok(text) = fs::read_to_string(project.root.join(&file.path)) else { continue };
+        let Ok(text) = fs::read_to_string(project.root.join(&file.path)) else {
+            continue;
+        };
         for (index, line) in text.lines().enumerate() {
             if let Some(found) = pattern.find(line) {
                 diagnostics.push(
@@ -174,7 +198,11 @@ mod tests {
 
     #[test]
     fn untagged_superseded_and_unknown() {
-        let records = [record(1, Status::Accepted), record(2, Status::SupersededBy(3)), record(3, Status::Accepted)];
+        let records = [
+            record(1, Status::Accepted),
+            record(2, Status::SupersededBy(3)),
+            record(3, Status::Accepted),
+        ];
         let diagnostics = check_tags(&records, &[tag(2), tag(3), tag(9)]);
         assert_eq!(
             rules(&diagnostics),

@@ -76,7 +76,11 @@ pub fn read_records(root: &Utf8Path, folder: &Utf8Path) -> (Vec<Record>, Vec<Dia
     let mut names: Vec<String> = entries
         .flatten()
         .filter_map(|entry| entry.file_name().into_string().ok())
-        .filter(|name| Utf8Path::new(name).extension().is_some_and(|extension| extension.eq_ignore_ascii_case("md")))
+        .filter(|name| {
+            Utf8Path::new(name)
+                .extension()
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("md"))
+        })
         .collect();
     names.sort();
     for name in names {
@@ -140,13 +144,27 @@ fn parse(number: u32, path: &Utf8Path, text: &str) -> Result<Record, Diagnostic>
     };
     let text = text.replace("\r\n", "\n");
     let Some(rest) = text.strip_prefix("---\n") else {
-        return Err(error("A decision record starts with front matter holding its status and date.", Some(1)));
+        return Err(error(
+            "A decision record starts with front matter holding its status and date.",
+            Some(1),
+        ));
     };
-    let Some(end) = rest.find("\n---\n").map(|index| index + 1).or_else(|| rest.strip_suffix("\n---").map(str::len)) else {
-        return Err(error("The front matter is not closed by a line of three dashes.", Some(1)));
+    let Some(end) = rest
+        .find("\n---\n")
+        .map(|index| index + 1)
+        .or_else(|| rest.strip_suffix("\n---").map(str::len))
+    else {
+        return Err(error(
+            "The front matter is not closed by a line of three dashes.",
+            Some(1),
+        ));
     };
     let yaml = &rest[..end];
-    let body = rest[end..].strip_prefix("---").unwrap_or("").trim_start_matches('\n').to_owned();
+    let body = rest[end..]
+        .strip_prefix("---")
+        .unwrap_or("")
+        .trim_start_matches('\n')
+        .to_owned();
     let front: FrontMatter = serde_saphyr::from_str(yaml)
         .map_err(|e| error(&format!("The front matter is not valid YAML: {e}"), Some(2)))?;
     let status = match front.status.as_deref().map(str::trim) {
@@ -156,7 +174,9 @@ fn parse(number: u32, path: &Utf8Path, text: &str) -> Result<Record, Diagnostic>
             Some(successor) => Status::SupersededBy(successor),
             None => {
                 return Err(error(
-                    &format!("The status \"{other}\" is not allowed: use accepted, or superseded by ADR-NNNN."),
+                    &format!(
+                        "The status \"{other}\" is not allowed: use accepted, or superseded by ADR-NNNN."
+                    ),
                     Some(2),
                 ));
             }
@@ -167,13 +187,19 @@ fn parse(number: u32, path: &Utf8Path, text: &str) -> Result<Record, Diagnostic>
         Some(date) => date.trim().to_owned(),
     };
     if !is_date(&date) {
-        return Err(error(&format!("The date \"{date}\" is not written YYYY-MM-DD."), Some(3)));
+        return Err(error(
+            &format!("The date \"{date}\" is not written YYYY-MM-DD."),
+            Some(3),
+        ));
     }
     let Some(title) = body
         .lines()
         .find_map(|line| line.strip_prefix("# ").map(|title| title.trim().to_owned()))
     else {
-        return Err(error("A decision record has a first-level heading as its title.", None));
+        return Err(error(
+            "A decision record has a first-level heading as its title.",
+            None,
+        ));
     };
     Ok(Record {
         number,
@@ -188,7 +214,8 @@ fn parse(number: u32, path: &Utf8Path, text: &str) -> Result<Record, Diagnostic>
 
 fn parse_superseded(status: &str) -> Option<u32> {
     let digits = status.strip_prefix("superseded by ADR-")?;
-    (digits.len() == 4 && digits.bytes().all(|byte| byte.is_ascii_digit())).then(|| digits.parse().ok())?
+    (digits.len() == 4 && digits.bytes().all(|byte| byte.is_ascii_digit()))
+        .then(|| digits.parse().ok())?
 }
 
 fn is_date(date: &str) -> bool {
@@ -229,7 +256,9 @@ mod tests {
         assert_eq!(record.date, "2026-12-01");
         assert_eq!(
             record.chosen_option.as_deref(),
-            Some("Chosen option: \"Gherkin scenarios only\", because the expectation stays readable.")
+            Some(
+                "Chosen option: \"Gherkin scenarios only\", because the expectation stays readable."
+            )
         );
     }
 
@@ -251,7 +280,10 @@ mod tests {
     #[test]
     fn requires_a_date() {
         let text = RECORD.replace("date: 2026-12-01\n", "");
-        assert_eq!(record(&text).unwrap_err().message, "The front matter has no date.");
+        assert_eq!(
+            record(&text).unwrap_err().message,
+            "The front matter has no date."
+        );
     }
 
     #[test]

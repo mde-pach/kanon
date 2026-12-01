@@ -16,7 +16,11 @@ use kanon_pages::{FixtureInfo, Run, StepInfo};
 use serde::Deserialize;
 
 #[derive(Parser)]
-#[command(name = "kanon", version, about = "Documentation that can't drift from the code.")]
+#[command(
+    name = "kanon",
+    version,
+    about = "Documentation that can't drift from the code."
+)]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -91,7 +95,11 @@ pub fn run(argv: &[String], cwd: &Utf8Path, messages: &str, extra: Vec<Diagnosti
     };
     let messages = match Messages::from_ndjson(messages) {
         Ok(messages) => messages,
-        Err(error) => return Outcome::error(format!("the parsed scenarios are not valid Cucumber Messages: {error}")),
+        Err(error) => {
+            return Outcome::error(format!(
+                "the parsed scenarios are not valid Cucumber Messages: {error}"
+            ));
+        }
     };
     let mut diagnostics = check(&project, &messages);
     diagnostics.extend(extra);
@@ -109,9 +117,10 @@ pub fn run(argv: &[String], cwd: &Utf8Path, messages: &str, extra: Vec<Diagnosti
             };
             if let Some(baseline) = &existing
                 && *baseline != still_found
-                    && let Err(error) = still_found.write(&path) {
-                        return Outcome::error(error);
-                    }
+                && let Err(error) = still_found.write(&path)
+            {
+                return Outcome::error(error);
+            }
             report(&new)
         }
         Command::Baseline => {
@@ -124,7 +133,11 @@ pub fn run(argv: &[String], cwd: &Utf8Path, messages: &str, extra: Vec<Diagnosti
                 return Outcome::error(error);
             }
             let recorded = diagnostics.len() - baseline.apply(diagnostics.clone()).0.len();
-            let noun = if recorded == 1 { "violation" } else { "violations" };
+            let noun = if recorded == 1 {
+                "violation"
+            } else {
+                "violations"
+            };
             Outcome {
                 code: 0,
                 stdout: format!("Recorded {recorded} {noun} in {BASELINE_FILE}.\n"),
@@ -140,7 +153,11 @@ fn report(diagnostics: &[Diagnostic]) -> Outcome {
         let _ = writeln!(stdout, "{diagnostic}");
     }
     if !diagnostics.is_empty() {
-        let noun = if diagnostics.len() == 1 { "violation" } else { "violations" };
+        let noun = if diagnostics.len() == 1 {
+            "violation"
+        } else {
+            "violations"
+        };
         let _ = writeln!(stdout, "Found {} {noun}.", diagnostics.len());
     }
     Outcome {
@@ -165,9 +182,13 @@ pub fn check(project: &Project, messages: &Messages) -> Vec<Diagnostic> {
     let (graph, syntax_errors) = ImportGraph::build(project);
     diagnostics.extend(syntax_errors);
     diagnostics.extend(kanon_imports::check_step_imports(project, &graph));
-    let (records, record_errors) = kanon_decisions::read_records(&project.root, Utf8Path::new(DECISIONS_FOLDER));
+    let (records, record_errors) =
+        kanon_decisions::read_records(&project.root, Utf8Path::new(DECISIONS_FOLDER));
     diagnostics.extend(record_errors);
-    diagnostics.extend(kanon_decisions::check_tags(&records, &kanon_decisions::tag_uses(messages)));
+    diagnostics.extend(kanon_decisions::check_tags(
+        &records,
+        &kanon_decisions::tag_uses(messages),
+    ));
     diagnostics.extend(kanon_decisions::check_code(project));
     diagnostics.extend(kanon_pages::check_links(project, &records));
     kanon_diagnostics::sort(&mut diagnostics);
@@ -195,16 +216,19 @@ pub struct RunReport {
 /// Writes the documentation pages from a run. Fails unless every scenario passed.
 pub fn write_pages(cwd: &Utf8Path, report: &str) -> Result<Utf8PathBuf, String> {
     let project = Project::discover(cwd).map_err(|error| error.to_string())?;
-    let report: RunReport = serde_json::from_str(report).map_err(|error| format!("not a valid run report: {error}"))?;
+    let report: RunReport =
+        serde_json::from_str(report).map_err(|error| format!("not a valid run report: {error}"))?;
     let messages = Messages::from_ndjson(&report.messages).map_err(|error| error.to_string())?;
     let run = Run {
         messages,
         steps: report.steps,
         fixtures: report.fixtures,
     };
-    let (records, _) = kanon_decisions::read_records(&project.root, Utf8Path::new(DECISIONS_FOLDER));
+    let (records, _) =
+        kanon_decisions::read_records(&project.root, Utf8Path::new(DECISIONS_FOLDER));
     let (graph, _) = ImportGraph::build(&project);
-    let pages = kanon_pages::build(&project, &records, &graph, &run).map_err(|error| error.to_string())?;
+    let pages =
+        kanon_pages::build(&project, &records, &graph, &run).map_err(|error| error.to_string())?;
     kanon_pages::write(&project, &pages).map_err(|error| error.to_string())?;
     Ok(project.root.join(&project.configuration.docs.output))
 }

@@ -46,14 +46,22 @@ impl ImportGraph {
     /// Parses every code file in the project. Files that do not parse are reported and skipped.
     #[must_use]
     pub fn build(project: &Project) -> (Self, Vec<Diagnostic>) {
-        let known: BTreeSet<&Utf8Path> = project.files.iter().map(|file| file.path.as_path()).collect();
+        let known: BTreeSet<&Utf8Path> = project
+            .files
+            .iter()
+            .map(|file| file.path.as_path())
+            .collect();
         let resolver = typescript::resolver();
         let roots = python::import_roots(&known);
         let mut imports = Vec::new();
         let mut diagnostics = Vec::new();
         for file in &project.files {
-            let FileKind::Code(language) = file.kind else { continue };
-            let Ok(text) = fs::read_to_string(project.root.join(&file.path)) else { continue };
+            let FileKind::Code(language) = file.kind else {
+                continue;
+            };
+            let Ok(text) = fs::read_to_string(project.root.join(&file.path)) else {
+                continue;
+            };
             let parsed = match language {
                 Language::Python => python::imports(&text),
                 Language::TypeScript => typescript::imports(&file.path, &text),
@@ -61,14 +69,24 @@ impl ImportGraph {
             let found = match parsed {
                 Ok(found) => found,
                 Err((line, message)) => {
-                    diagnostics.push(Diagnostic::new("syntax-error", file.path.clone(), message).at_line(line));
+                    diagnostics.push(
+                        Diagnostic::new("syntax-error", file.path.clone(), message).at_line(line),
+                    );
                     continue;
                 }
             };
             for import in found {
                 let target = match language {
-                    Language::Python => python::resolve(project, &known, &roots, &file.path, &import),
-                    Language::TypeScript => typescript::resolve(&resolver, project, &known, &file.path, &import.specifier),
+                    Language::Python => {
+                        python::resolve(project, &known, &roots, &file.path, &import)
+                    }
+                    Language::TypeScript => typescript::resolve(
+                        &resolver,
+                        project,
+                        &known,
+                        &file.path,
+                        &import.specifier,
+                    ),
                 };
                 imports.push(Import {
                     file: file.path.clone(),
@@ -89,20 +107,30 @@ impl ImportGraph {
         let files = files_by_path(project);
         let mut edges: BTreeMap<Utf8PathBuf, BTreeSet<Utf8PathBuf>> = BTreeMap::new();
         for import in &self.imports {
-            let (Some(from), Some(to)) = (files.get(import.file.as_path()), import.target.as_deref().and_then(|t| files.get(t))) else {
+            let (Some(from), Some(to)) = (
+                files.get(import.file.as_path()),
+                import.target.as_deref().and_then(|t| files.get(t)),
+            ) else {
                 continue;
             };
             if from.test.is_some() || to.test.is_some() || from.folder() == to.folder() {
                 continue;
             }
-            edges.entry(from.folder().to_owned()).or_default().insert(to.folder().to_owned());
+            edges
+                .entry(from.folder().to_owned())
+                .or_default()
+                .insert(to.folder().to_owned());
         }
         edges
     }
 }
 
 fn files_by_path(project: &Project) -> HashMap<&Utf8Path, &SourceFile> {
-    project.files.iter().map(|file| (file.path.as_path(), file)).collect()
+    project
+        .files
+        .iter()
+        .map(|file| (file.path.as_path(), file))
+        .collect()
 }
 
 /// Steps and fixtures call only code from their own folder. Types, interfaces and fixtures
@@ -112,9 +140,17 @@ pub fn check_step_imports(project: &Project, graph: &ImportGraph) -> Vec<Diagnos
     let files = files_by_path(project);
     let mut diagnostics = Vec::new();
     for import in &graph.imports {
-        let Some(from) = files.get(import.file.as_path()) else { continue };
+        let Some(from) = files.get(import.file.as_path()) else {
+            continue;
+        };
         let Some(test) = &from.test else { continue };
-        let Some(to) = import.target.as_deref().and_then(|target| files.get(target)) else { continue };
+        let Some(to) = import
+            .target
+            .as_deref()
+            .and_then(|target| files.get(target))
+        else {
+            continue;
+        };
         if import.type_only || to.test.is_some() || to.folder() == test.owner {
             continue;
         }
@@ -136,10 +172,20 @@ pub fn check_step_imports(project: &Project, graph: &ImportGraph) -> Vec<Diagnos
 }
 
 /// 1-based line of a byte offset.
-#[allow(clippy::naive_bytecount, reason = "files are small; no extra dependency")]
+#[allow(
+    clippy::naive_bytecount,
+    reason = "files are small; no extra dependency"
+)]
 pub(crate) fn line_of(text: &str, offset: usize) -> u32 {
     let end = offset.min(text.len());
-    u32::try_from(text.as_bytes()[..end].iter().filter(|byte| **byte == b'\n').count() + 1).unwrap_or(u32::MAX)
+    u32::try_from(
+        text.as_bytes()[..end]
+            .iter()
+            .filter(|byte| **byte == b'\n')
+            .count()
+            + 1,
+    )
+    .unwrap_or(u32::MAX)
 }
 
 /// A folder's doc comment: the module docstring of its `__init__.py` (PEP 257), or the `TSDoc`
@@ -180,17 +226,26 @@ mod tests {
     fn messages(project: &Project) -> Vec<String> {
         let (graph, errors) = ImportGraph::build(project);
         assert_eq!(errors, []);
-        check_step_imports(project, &graph).iter().map(ToString::to_string).collect()
+        check_step_imports(project, &graph)
+            .iter()
+            .map(ToString::to_string)
+            .collect()
     }
 
     #[test]
     fn python_steps_may_import_their_own_folder_types_and_fixtures() {
         let (_dir, project) = project(&[
             ("src/lending/__init__.py", ""),
-            ("src/lending/service.py", "from lending.domain import rules\n"),
+            (
+                "src/lending/service.py",
+                "from lending.domain import rules\n",
+            ),
             ("src/lending/domain/__init__.py", ""),
             ("src/lending/domain/rules.py", ""),
-            ("src/lending/domain/__tests__/conftest.py", "import pytest\n"),
+            (
+                "src/lending/domain/__tests__/conftest.py",
+                "import pytest\n",
+            ),
             (
                 "src/lending/__tests__/unit/lending_steps.py",
                 "import pytest\nfrom lending import service\nfrom lending.domain.__tests__.conftest import *\nfrom typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from lending.domain.rules import Rule\nfrom lending.domain import rules\n",
@@ -198,11 +253,16 @@ mod tests {
         ]);
         assert_eq!(
             messages(&project),
-            ["src/lending/__tests__/unit/lending_steps.py:7: step-imports: Steps call only code from their own folder (src/lending): lending.domain is in src/lending/domain."]
+            [
+                "src/lending/__tests__/unit/lending_steps.py:7: step-imports: Steps call only code from their own folder (src/lending): lending.domain is in src/lending/domain."
+            ]
         );
         let (graph, _) = ImportGraph::build(&project);
         let edges = graph.folder_edges(&project);
-        assert_eq!(edges[Utf8Path::new("src/lending")], BTreeSet::from([Utf8PathBuf::from("src/lending/domain")]));
+        assert_eq!(
+            edges[Utf8Path::new("src/lending")],
+            BTreeSet::from([Utf8PathBuf::from("src/lending/domain")])
+        );
     }
 
     #[test]
@@ -211,7 +271,10 @@ mod tests {
             ("src/app/__init__.py", ""),
             ("src/app/a.py", ""),
             ("src/app/sub/__init__.py", ""),
-            ("src/app/sub/__tests__/unit/steps.py", "from ....a import x\nfrom .... import a\nfrom . import conftest\n"),
+            (
+                "src/app/sub/__tests__/unit/steps.py",
+                "from ....a import x\nfrom .... import a\nfrom . import conftest\n",
+            ),
         ]);
         assert_eq!(
             messages(&project),
@@ -225,8 +288,14 @@ mod tests {
     #[test]
     fn typescript_steps_may_import_their_own_folder_and_types() {
         let (_dir, project) = project(&[
-            ("src/lending/service.ts", "import { rules } from './domain/rules';\nexport const x = 1;\n"),
-            ("src/lending/domain/rules.ts", "export const rules = 1; export type Rule = number;\n"),
+            (
+                "src/lending/service.ts",
+                "import { rules } from './domain/rules';\nexport const x = 1;\n",
+            ),
+            (
+                "src/lending/domain/rules.ts",
+                "export const rules = 1; export type Rule = number;\n",
+            ),
             (
                 "src/lending/__tests__/unit/lending.steps.ts",
                 "import { test } from 'vitest';\nimport { x } from '../../service';\nimport type { Rule } from '../../domain/rules';\nimport { type Rule as R } from '../../domain/rules';\nimport { rules } from '../../domain/rules.js';\nconst m = await import('../../domain/rules');\n",

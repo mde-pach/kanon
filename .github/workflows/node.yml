@@ -109,6 +109,10 @@ jobs:
         with:
           toolchain: stable
           targets: ${{ matrix.settings.target }}
+      - name: Add the target to the pinned toolchain
+        # rust-toolchain.toml pins the version, so the target goes to that toolchain.
+        run: rustup target add ${{ matrix.settings.target }}
+        shell: bash
       - name: Cache cargo
         uses: actions/cache@v6
         with:
@@ -182,7 +186,7 @@ jobs:
             freebsd-version
             # Bun has no FreeBSD build: run the napi-rs CLI through npx.
             cd bindings/node
-            npx --yes @napi-rs/cli@3.11.1 build --platform --release --esm
+            npx --yes -p @napi-rs/cli@3.11.1 napi build --platform --release --esm
             cd ../..
             rm -rf target
       - name: Upload artifact

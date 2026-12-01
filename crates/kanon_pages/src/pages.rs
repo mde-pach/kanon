@@ -10,13 +10,15 @@ use std::io;
 use camino::{Utf8Path, Utf8PathBuf};
 use kanon_configuration::{EntryPoint, Folder, Language, Level, Project};
 use kanon_decisions::{Record, Status};
-use kanon_gherkin::{Feature, GherkinDocument, Pickle, PickleStep, Scenario, Step, StepDefinition, TestStep};
+use kanon_gherkin::{
+    Feature, GherkinDocument, Pickle, PickleStep, Scenario, Step, StepDefinition, TestStep,
+};
 use kanon_imports::ImportGraph;
 use regex::Regex;
 
+use crate::links;
 use crate::markdown::{Ids, code, escape, relative, slug, with_class};
 use crate::run::{FixtureInfo, Run, StepInfo};
-use crate::links;
 
 /// One generated file, relative to the output folder.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -37,7 +39,9 @@ pub enum PagesError {
 impl fmt::Display for PagesError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::RunNotPassed => f.write_str("pages are written only after a run in which every scenario passed"),
+            Self::RunNotPassed => {
+                f.write_str("pages are written only after a run in which every scenario passed")
+            }
             Self::NotGenerated(path) => write!(
                 f,
                 "{path} holds files Kanon did not write: choose an empty folder for [docs] output"
@@ -84,7 +88,12 @@ struct Context<'a> {
 }
 
 /// Builds every page from a passing run.
-pub fn build(project: &Project, records: &[Record], graph: &ImportGraph, run: &Run) -> Result<Vec<Page>, PagesError> {
+pub fn build(
+    project: &Project,
+    records: &[Record],
+    graph: &ImportGraph,
+    run: &Run,
+) -> Result<Vec<Page>, PagesError> {
     if !run.passed() {
         return Err(PagesError::RunNotPassed);
     }
@@ -125,8 +134,16 @@ pub fn build(project: &Project, records: &[Record], graph: &ImportGraph, run: &R
             .flat_map(|case| &case.test_steps)
             .filter_map(|step| Some((step.pickle_step_id.as_deref()?, step)))
             .collect(),
-        step_definitions: messages.step_definitions.iter().map(|definition| (definition.id.as_str(), definition)).collect(),
-        step_infos: run.steps.iter().map(|info| (info.step_definition_id.as_str(), info)).collect(),
+        step_definitions: messages
+            .step_definitions
+            .iter()
+            .map(|definition| (definition.id.as_str(), definition))
+            .collect(),
+        step_infos: run
+            .steps
+            .iter()
+            .map(|info| (info.step_definition_id.as_str(), info))
+            .collect(),
         // A `<column>` placeholder, as it reads once the step text is escaped.
         placeholder: Regex::new(r"\\<([^<>\\]+)\\>").expect("valid pattern"),
     };
@@ -136,8 +153,12 @@ pub fn build(project: &Project, records: &[Record], graph: &ImportGraph, run: &R
         markdown: home(project),
     });
     for document in custom_documents(project) {
-        let markdown = fs::read_to_string(project.root.join(&document)).map_err(|error| PagesError::Io(document.clone(), error))?;
-        output.push(Page { path: document, markdown });
+        let markdown = fs::read_to_string(project.root.join(&document))
+            .map_err(|error| PagesError::Io(document.clone(), error))?;
+        output.push(Page {
+            path: document,
+            markdown,
+        });
     }
     for page in &context.pages {
         output.push(Page {
@@ -176,7 +197,9 @@ pub fn write(project: &Project, pages: &[Page]) -> Result<(), PagesError> {
     if output.exists() {
         let empty = fs::read_dir(&output).map_err(io(&output))?.next().is_none();
         if !empty && !output.join(MARKER).exists() {
-            return Err(PagesError::NotGenerated(project.configuration.docs.output.clone()));
+            return Err(PagesError::NotGenerated(
+                project.configuration.docs.output.clone(),
+            ));
         }
         fs::remove_dir_all(&output).map_err(io(&output))?;
     }
@@ -195,7 +218,9 @@ pub fn write(project: &Project, pages: &[Page]) -> Result<(), PagesError> {
 fn home(project: &Project) -> String {
     let index = project.root.join("docs/index.md");
     let readme = project.root.join("README.md");
-    fs::read_to_string(index).or_else(|_| fs::read_to_string(readme)).unwrap_or_default()
+    fs::read_to_string(index)
+        .or_else(|_| fs::read_to_string(readme))
+        .unwrap_or_default()
 }
 
 fn custom_documents(project: &Project) -> Vec<Utf8PathBuf> {
@@ -224,7 +249,10 @@ fn split_title(text: &str) -> (Option<String>, String) {
         }
         if let Some(title) = line.strip_prefix("# ") {
             let rest: Vec<&str> = lines.collect();
-            return (Some(title.trim().to_owned()), rest.join("\n").trim().to_owned());
+            return (
+                Some(title.trim().to_owned()),
+                rest.join("\n").trim().to_owned(),
+            );
         }
         break;
     }
@@ -237,7 +265,13 @@ fn folder_title(project: &Project, folder: &Folder) -> String {
         .as_ref()
         .and_then(|readme| fs::read_to_string(project.root.join(readme)).ok())
         .and_then(|text| split_title(&text).0)
-        .unwrap_or_else(|| folder.path.file_name().unwrap_or(folder.path.as_str()).to_owned())
+        .unwrap_or_else(|| {
+            folder
+                .path
+                .file_name()
+                .unwrap_or(folder.path.as_str())
+                .to_owned()
+        })
 }
 
 fn document_title(project: &Project, document: &Utf8Path) -> String {
@@ -272,7 +306,11 @@ fn with_values(text: &str, arguments: &[(usize, String)]) -> String {
         let _ = write!(out, "**{}**", escape(value));
         position = start + length;
     }
-    out.push_str(&escape(&chars[position.min(chars.len())..].iter().collect::<String>()));
+    out.push_str(&escape(
+        &chars[position.min(chars.len())..]
+            .iter()
+            .collect::<String>(),
+    ));
     out
 }
 
@@ -283,7 +321,12 @@ fn arguments(test_step: Option<&TestStep>) -> Vec<(usize, String)> {
         .map_or_default(|list| {
             list.step_match_arguments
                 .iter()
-                .filter_map(|argument| Some((argument.group.start? as usize, argument.group.value.clone()?)))
+                .filter_map(|argument| {
+                    Some((
+                        argument.group.start? as usize,
+                        argument.group.value.clone()?,
+                    ))
+                })
                 .collect()
         })
 }
@@ -301,7 +344,9 @@ impl Used {
         if let Some(anchor) = self.anchors.get(&definition.id) {
             return anchor.clone();
         }
-        let anchor = self.ids.unique(&format!("step-{}", slug(&definition.pattern.source)));
+        let anchor = self
+            .ids
+            .unique(&format!("step-{}", slug(&definition.pattern.source)));
         self.anchors.insert(definition.id.clone(), anchor.clone());
         self.steps.push(definition.id.clone());
         anchor
@@ -322,7 +367,11 @@ impl<'a> Context<'a> {
 
     fn record_link(&self, from: &Utf8Path, number: u32) -> String {
         match self.records.iter().find(|record| record.number == number) {
-            Some(record) => format!("[{}]({})", record.label(), relative(from, &record_page(record))),
+            Some(record) => format!(
+                "[{}]({})",
+                record.label(),
+                relative(from, &record_page(record))
+            ),
             None => format!("ADR-{number:04}"),
         }
     }
@@ -351,7 +400,9 @@ impl<'a> Context<'a> {
         let introduction = match &folder.readme {
             Some(readme) => fs::read_to_string(self.project.root.join(readme))
                 .map_or_default(|text| split_title(&text).1),
-            None => kanon_imports::folder_doc_comment(self.project, &page.folder).unwrap_or_default(),
+            None => {
+                kanon_imports::folder_doc_comment(self.project, &page.folder).unwrap_or_default()
+            }
         };
         if !introduction.is_empty() {
             let _ = write!(out, "{introduction}\n\n");
@@ -393,19 +444,38 @@ impl<'a> Context<'a> {
             parts.push(format!("reached from {}", reached_from.join(", ")));
         }
         if let Kind::EntryPoint(EntryPoint {
-            interface_docs: Some(docs), ..
+            interface_docs: Some(docs),
+            ..
         }) = page.kind
         {
-            let is_link = docs.starts_with("http://") || docs.starts_with("https://") || docs.starts_with('/');
-            parts.push(if is_link { format!("[{}]({docs})", escape(docs)) } else { code(docs) });
+            let is_link = docs.starts_with("http://")
+                || docs.starts_with("https://")
+                || docs.starts_with('/');
+            parts.push(if is_link {
+                format!("[{}]({docs})", escape(docs))
+            } else {
+                code(docs)
+            });
         }
         parts.join(" · ")
     }
 
-    fn feature_section(&self, out: &mut String, page: &PageInfo<'_>, document: &GherkinDocument, ids: &mut Ids, used: &mut Used) {
-        let Some(feature) = &document.feature else { return };
+    fn feature_section(
+        &self,
+        out: &mut String,
+        page: &PageInfo<'_>,
+        document: &GherkinDocument,
+        ids: &mut Ids,
+        used: &mut Used,
+    ) {
+        let Some(feature) = &document.feature else {
+            return;
+        };
         let uri = document.uri.clone().unwrap_or_default();
-        let stem = Utf8Path::new(&uri).file_stem().unwrap_or("feature").to_owned();
+        let stem = Utf8Path::new(&uri)
+            .file_stem()
+            .unwrap_or("feature")
+            .to_owned();
         let id = ids.unique(&slug(&stem));
         let _ = write!(out, "## {} {{: #{id} }}\n\n", escape(&feature.name));
         let mut meta = Vec::new();
@@ -415,7 +485,11 @@ impl<'a> Context<'a> {
         }
         meta.push(code(Utf8Path::new(&uri).file_name().unwrap_or(&uri)));
         for tag in &feature.tags {
-            if let Some(number) = tag.name.strip_prefix("@adr-").and_then(|digits| digits.parse::<u32>().ok()) {
+            if let Some(number) = tag
+                .name
+                .strip_prefix("@adr-")
+                .and_then(|digits| digits.parse::<u32>().ok())
+            {
                 meta.push(self.record_link(&page.path, number));
             }
         }
@@ -423,7 +497,13 @@ impl<'a> Context<'a> {
         self.feature_children(out, feature, ids, used);
     }
 
-    fn feature_children(&self, out: &mut String, feature: &Feature, ids: &mut Ids, used: &mut Used) {
+    fn feature_children(
+        &self,
+        out: &mut String,
+        feature: &Feature,
+        ids: &mut Ids,
+        used: &mut Used,
+    ) {
         for child in &feature.children {
             if let Some(background) = &child.background {
                 self.background(out, &background.keyword, &background.steps, used);
@@ -433,7 +513,12 @@ impl<'a> Context<'a> {
             }
             if let Some(rule) = &child.rule {
                 let id = ids.unique(&format!("rule-{}", slug(&rule.name)));
-                let _ = write!(out, "### {}: {} {{: #{id} }}\n\n", escape(&rule.keyword), escape(&rule.name));
+                let _ = write!(
+                    out,
+                    "### {}: {} {{: #{id} }}\n\n",
+                    escape(&rule.keyword),
+                    escape(&rule.name)
+                );
                 for rule_child in &rule.children {
                     if let Some(background) = &rule_child.background {
                         self.background(out, &background.keyword, &background.steps, used);
@@ -449,9 +534,13 @@ impl<'a> Context<'a> {
     fn background(&self, out: &mut String, keyword: &str, steps: &[Step], used: &mut Used) {
         out.push_str(&with_class(&escape(keyword), "kanon-label"));
         for step in steps {
-            let pickle_step = self.run.messages.pickles.iter().flat_map(|pickle| &pickle.steps).find(|candidate| {
-                candidate.ast_node_ids.first() == Some(&step.id)
-            });
+            let pickle_step = self
+                .run
+                .messages
+                .pickles
+                .iter()
+                .flat_map(|pickle| &pickle.steps)
+                .find(|candidate| candidate.ast_node_ids.first() == Some(&step.id));
             out.push_str(&self.step_item(&step.keyword, step, pickle_step, false, used));
         }
         out.push('\n');
@@ -466,10 +555,21 @@ impl<'a> Context<'a> {
             .collect()
     }
 
-    fn scenario(&self, out: &mut String, scenario: &Scenario, depth: usize, ids: &mut Ids, used: &mut Used) {
+    fn scenario(
+        &self,
+        out: &mut String,
+        scenario: &Scenario,
+        depth: usize,
+        ids: &mut Ids,
+        used: &mut Used,
+    ) {
         let id = ids.unique(&slug(&scenario.name));
         // HTML, so the table of contents lists features and rules but not scenarios.
-        let _ = write!(out, "<h{depth} id=\"{id}\">{}</h{depth}>\n\n", html(&scenario.name));
+        let _ = write!(
+            out,
+            "<h{depth} id=\"{id}\">{}</h{depth}>\n\n",
+            html(&scenario.name)
+        );
         let pickles = self.pickles_of(scenario);
         let own_step = |pickle_step: &PickleStep| {
             scenario
@@ -481,7 +581,13 @@ impl<'a> Context<'a> {
             if let Some(pickle) = pickles.first() {
                 for pickle_step in &pickle.steps {
                     if let Some(step) = own_step(pickle_step) {
-                        out.push_str(&self.step_item(&step.keyword, step, Some(pickle_step), false, used));
+                        out.push_str(&self.step_item(
+                            &step.keyword,
+                            step,
+                            Some(pickle_step),
+                            false,
+                            used,
+                        ));
                     }
                 }
             }
@@ -489,9 +595,12 @@ impl<'a> Context<'a> {
             return;
         }
         for step in &scenario.steps {
-            let pickle_step = pickles
-                .first()
-                .and_then(|pickle| pickle.steps.iter().find(|candidate| candidate.ast_node_ids.first() == Some(&step.id)));
+            let pickle_step = pickles.first().and_then(|pickle| {
+                pickle
+                    .steps
+                    .iter()
+                    .find(|candidate| candidate.ast_node_ids.first() == Some(&step.id))
+            });
             out.push_str(&self.step_item(&step.keyword, step, pickle_step, true, used));
         }
         out.push('\n');
@@ -504,14 +613,20 @@ impl<'a> Context<'a> {
             let _ = write!(out, "??? example \"{}\"\n\n", title.replace('"', "\\\""));
             let mut first = true;
             for row in &examples.table_body {
-                let Some(pickle) = pickles.iter().find(|pickle| pickle.ast_node_ids.get(1) == Some(&row.id)) else { continue };
+                let Some(pickle) = pickles
+                    .iter()
+                    .find(|pickle| pickle.ast_node_ids.get(1) == Some(&row.id))
+                else {
+                    continue;
+                };
                 if !first {
                     out.push_str("    <!-- -->\n\n");
                 }
                 first = false;
                 for pickle_step in &pickle.steps {
                     if let Some(step) = own_step(pickle_step) {
-                        let item = self.step_item(&step.keyword, step, Some(pickle_step), false, used);
+                        let item =
+                            self.step_item(&step.keyword, step, Some(pickle_step), false, used);
                         let _ = write!(out, "    {item}");
                     }
                 }
@@ -521,15 +636,24 @@ impl<'a> Context<'a> {
     }
 
     /// One step as a list item: its keyword, then its text linked to its definition.
-    fn step_item(&self, keyword: &str, step: &Step, pickle_step: Option<&PickleStep>, outline: bool, used: &mut Used) -> String {
-        let test_step = pickle_step.and_then(|pickle_step| self.test_steps.get(pickle_step.id.as_str()).copied());
+    fn step_item(
+        &self,
+        keyword: &str,
+        step: &Step,
+        pickle_step: Option<&PickleStep>,
+        outline: bool,
+        used: &mut Used,
+    ) -> String {
+        let test_step = pickle_step
+            .and_then(|pickle_step| self.test_steps.get(pickle_step.id.as_str()).copied());
         let text = if outline {
             let escaped = escape(&step.text);
             self.placeholder
                 .replace_all(&escaped, "<span class=\"kanon-placeholder\">$1</span>")
                 .into_owned()
         } else {
-            let text = pickle_step.map_or(step.text.as_str(), |pickle_step| pickle_step.text.as_str());
+            let text =
+                pickle_step.map_or(step.text.as_str(), |pickle_step| pickle_step.text.as_str());
             with_values(text, &arguments(test_step))
         };
         let definition = test_step
@@ -537,16 +661,30 @@ impl<'a> Context<'a> {
             .and_then(|ids| ids.first())
             .and_then(|id| self.step_definitions.get(id.as_str()).copied());
         match definition {
-            Some(definition) => format!("- **{}** [{text}](#{})\n", escape(keyword.trim()), used.anchor(definition)),
+            Some(definition) => format!(
+                "- **{}** [{text}](#{})\n",
+                escape(keyword.trim()),
+                used.anchor(definition)
+            ),
             None => format!("- **{}** {text}\n", escape(keyword.trim())),
         }
     }
 
     fn fixture(&self, name: &str, folder: &Utf8Path) -> Option<&'a FixtureInfo> {
         let tests = folder.join(&self.project.configuration.tests);
-        let named = || self.run.fixtures.iter().filter(move |fixture| fixture.name == name);
+        let named = || {
+            self.run
+                .fixtures
+                .iter()
+                .filter(move |fixture| fixture.name == name)
+        };
         named()
-            .find(|fixture| fixture.path.as_ref().is_some_and(|path| path.starts_with(&tests)))
+            .find(|fixture| {
+                fixture
+                    .path
+                    .as_ref()
+                    .is_some_and(|path| path.starts_with(&tests))
+            })
             .or_else(|| named().next())
     }
 
@@ -563,7 +701,9 @@ impl<'a> Context<'a> {
         let mut users: HashMap<String, Vec<String>> = HashMap::new();
         out.push_str("## Steps {: #steps }\n\n");
         for id in used.steps.clone() {
-            let Some(definition) = self.step_definitions.get(id.as_str()) else { continue };
+            let Some(definition) = self.step_definitions.get(id.as_str()) else {
+                continue;
+            };
             let info = self.step_infos.get(id.as_str());
             let anchor = used.anchors[&id].clone();
             let keyword = info.map_or("Step", |info| info.keyword.as_str());
@@ -576,7 +716,10 @@ impl<'a> Context<'a> {
             );
             let mut meta = Vec::new();
             if let Some(uri) = &definition.source_reference.uri {
-                let line = definition.source_reference.location.map(|location| location.line);
+                let line = definition
+                    .source_reference
+                    .location
+                    .map(|location| location.line);
                 meta.push(code(&match line {
                     Some(line) => format!("{}:{line}", local(uri)),
                     None => local(uri),
@@ -593,7 +736,9 @@ impl<'a> Context<'a> {
                 }
                 for name in &info.fixtures {
                     users.entry(name.clone()).or_default().push(anchor.clone());
-                    add_with_dependencies(name, &mut fixtures, &|name| self.fixture(name, &page.folder));
+                    add_with_dependencies(name, &mut fixtures, &|name| {
+                        self.fixture(name, &page.folder)
+                    });
                 }
             }
             if !meta.is_empty() {
@@ -614,7 +759,9 @@ impl<'a> Context<'a> {
                 slug(&name),
                 html(&name)
             );
-            let Some(fixture) = self.fixture(&name, &page.folder) else { continue };
+            let Some(fixture) = self.fixture(&name, &page.folder) else {
+                continue;
+            };
             if let Some(library) = &fixture.library {
                 let mut meta = format!("from {}", escape(library));
                 if let Some(docs) = &fixture.library_docs {
@@ -633,7 +780,15 @@ impl<'a> Context<'a> {
             meta.push(if fixture.uses.is_empty() {
                 "uses nothing".to_owned()
             } else {
-                format!("uses {}", fixture.uses.iter().map(|name| code(name)).collect::<Vec<_>>().join(", "))
+                format!(
+                    "uses {}",
+                    fixture
+                        .uses
+                        .iter()
+                        .map(|name| code(name))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )
             });
             out.push_str(&with_class(&meta.join(" · "), "kanon-meta"));
             if let Some(doc) = &fixture.doc {
@@ -648,17 +803,27 @@ impl<'a> Context<'a> {
                         Some(format!("[{}](#{anchor})", code(&definition.pattern.source)))
                     })
                     .collect();
-                out.push_str(&with_class(&format!("Used by {}", links.join(", ")), "kanon-meta"));
+                out.push_str(&with_class(
+                    &format!("Used by {}", links.join(", ")),
+                    "kanon-meta",
+                ));
             }
         }
     }
 
     fn api_section(&self, out: &mut String, folder: &Folder) {
-        let known: BTreeSet<&Utf8Path> = self.project.files.iter().map(|file| file.path.as_path()).collect();
+        let known: BTreeSet<&Utf8Path> = self
+            .project
+            .files
+            .iter()
+            .map(|file| file.path.as_path())
+            .collect();
         let modules: Vec<(String, bool)> = folder
             .code
             .iter()
-            .filter(|path| Language::from_extension(path.extension().unwrap_or("")) == Some(Language::Python))
+            .filter(|path| {
+                Language::from_extension(path.extension().unwrap_or("")) == Some(Language::Python)
+            })
             .filter_map(|path| {
                 // The module's name, from the packages above it, as Python finds them.
                 let stem = path.file_stem()?;
@@ -702,7 +867,10 @@ impl<'a> Context<'a> {
                 let _ = write!(section, "{chosen}\n\n");
             }
             if record.is_superseded() {
-                let _ = write!(out, "<div class=\"kanon-superseded\" markdown>\n\n{section}</div>\n\n");
+                let _ = write!(
+                    out,
+                    "<div class=\"kanon-superseded\" markdown>\n\n{section}</div>\n\n"
+                );
             } else {
                 out.push_str(&section);
             }
@@ -715,7 +883,10 @@ impl<'a> Context<'a> {
         let mut parts = Vec::new();
         match record.status {
             Status::Accepted => parts.push("Accepted".to_owned()),
-            Status::SupersededBy(successor) => parts.push(format!("Superseded by {}", self.record_link(from, successor))),
+            Status::SupersededBy(successor) => parts.push(format!(
+                "Superseded by {}",
+                self.record_link(from, successor)
+            )),
         }
         let replaced: Vec<String> = self
             .records
@@ -742,7 +913,9 @@ impl<'a> Context<'a> {
             let mut items = Vec::new();
             let folder = self.folders.get(&page.folder);
             for uri in folder.map_or_default(|folder| folder.features.as_slice()) {
-                let Some(document) = self.run.messages.document(uri.as_str()) else { continue };
+                let Some(document) = self.run.messages.document(uri.as_str()) else {
+                    continue;
+                };
                 let level = Self::level_name(page, self.feature_level(uri.as_str()));
                 let mut ids = Ids::default();
                 for reserved in ["steps", "fixtures", "api"] {
@@ -755,7 +928,11 @@ impl<'a> Context<'a> {
                         .any(|pickle| pickle.tags.iter().any(|candidate| candidate.name == tag));
                     if tagged {
                         let link = format!("{}#{anchor}", relative(&from, &page.path));
-                        let level = if level.is_empty() { String::new() } else { format!(" · {level}") };
+                        let level = if level.is_empty() {
+                            String::new()
+                        } else {
+                            format!(" · {level}")
+                        };
                         items.push(format!("- [{}]({link}){level}\n", escape(&scenario.name)));
                     }
                 }
@@ -786,33 +963,59 @@ impl<'a> Context<'a> {
             }
             let name = folder.file_name().unwrap_or(folder.as_str());
             let mut label = name.chars();
-            let label: String = label.next().map_or_default(|first| first.to_uppercase().chain(label).collect());
+            let label: String = label
+                .next()
+                .map_or_default(|first| first.to_uppercase().chain(label).collect());
             let _ = writeln!(out, "* {}", escape(&label));
             for document in documents {
-                let _ = writeln!(out, "    * [{}]({document})", escape(&document_title(self.project, &document)));
+                let _ = writeln!(
+                    out,
+                    "    * [{}]({document})",
+                    escape(&document_title(self.project, &document))
+                );
             }
         }
         if !self.pages.is_empty() {
             out.push_str("* Reference\n");
-            for page in self.pages.iter().filter(|page| matches!(page.kind, Kind::EntryPoint(_))) {
+            for page in self
+                .pages
+                .iter()
+                .filter(|page| matches!(page.kind, Kind::EntryPoint(_)))
+            {
                 let _ = writeln!(out, "    * [{}]({})", escape(&page.title), page.path);
             }
-            let folders: Vec<&PageInfo<'_>> = self.pages.iter().filter(|page| page.kind == Kind::Folder).collect();
+            let folders: Vec<&PageInfo<'_>> = self
+                .pages
+                .iter()
+                .filter(|page| page.kind == Kind::Folder)
+                .collect();
             if !folders.is_empty() {
                 out.push_str("    * Code reference\n");
                 for page in &folders {
                     let depth = folders
                         .iter()
-                        .filter(|other| other.folder != page.folder && page.folder.starts_with(&other.folder))
+                        .filter(|other| {
+                            other.folder != page.folder && page.folder.starts_with(&other.folder)
+                        })
                         .count();
-                    let _ = writeln!(out, "{}* [{}]({})", "    ".repeat(depth + 2), escape(&page.title), page.path);
+                    let _ = writeln!(
+                        out,
+                        "{}* [{}]({})",
+                        "    ".repeat(depth + 2),
+                        escape(&page.title),
+                        page.path
+                    );
                 }
             }
         }
         out.push_str("* Decisions\n");
         let _ = writeln!(out, "    * [Index]({DECISIONS_PAGE})");
         for record in self.records {
-            let suffix = if record.is_superseded() { " (superseded)" } else { "" };
+            let suffix = if record.is_superseded() {
+                " (superseded)"
+            } else {
+                ""
+            };
             let _ = writeln!(
                 out,
                 "    * [{}{suffix}]({})",
@@ -826,13 +1029,21 @@ impl<'a> Context<'a> {
 
 /// Escapes text for HTML.
 fn html(text: &str) -> String {
-    text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
 }
 
 /// Each scenario of a document with the id its heading gets on the page, in page order.
-fn scenario_anchors<'d>(document: &'d GherkinDocument, ids: &mut Ids) -> Vec<(&'d Scenario, String)> {
+fn scenario_anchors<'d>(
+    document: &'d GherkinDocument,
+    ids: &mut Ids,
+) -> Vec<(&'d Scenario, String)> {
     let mut anchors = Vec::new();
-    let Some(feature) = &document.feature else { return anchors };
+    let Some(feature) = &document.feature else {
+        return anchors;
+    };
     let uri = document.uri.clone().unwrap_or_default();
     ids.unique(&slug(Utf8Path::new(&uri).file_stem().unwrap_or("feature")));
     for child in &feature.children {
@@ -841,7 +1052,11 @@ fn scenario_anchors<'d>(document: &'d GherkinDocument, ids: &mut Ids) -> Vec<(&'
         }
         if let Some(rule) = &child.rule {
             ids.unique(&format!("rule-{}", slug(&rule.name)));
-            for scenario in rule.children.iter().filter_map(|child| child.scenario.as_ref()) {
+            for scenario in rule
+                .children
+                .iter()
+                .filter_map(|child| child.scenario.as_ref())
+            {
                 anchors.push((scenario, ids.unique(&slug(&scenario.name))));
             }
         }
@@ -849,7 +1064,11 @@ fn scenario_anchors<'d>(document: &'d GherkinDocument, ids: &mut Ids) -> Vec<(&'
     anchors
 }
 
-fn add_with_dependencies<'f>(name: &str, list: &mut Vec<String>, find: &dyn Fn(&str) -> Option<&'f FixtureInfo>) {
+fn add_with_dependencies<'f>(
+    name: &str,
+    list: &mut Vec<String>,
+    find: &dyn Fn(&str) -> Option<&'f FixtureInfo>,
+) {
     if list.iter().any(|existing| existing == name) {
         return;
     }

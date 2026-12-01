@@ -46,17 +46,22 @@ impl Run {
     /// Whether every scenario ran and every step passed.
     #[must_use]
     pub fn passed(&self) -> bool {
-        let finished = self.messages.test_run_finished.as_ref().is_some_and(|finished| finished.success);
+        let finished = self
+            .messages
+            .test_run_finished
+            .as_ref()
+            .is_some_and(|finished| finished.success);
         let every_step = self
             .messages
             .test_step_finished
             .iter()
             .all(|step| step.test_step_result.status == TestStepResultStatus::Passed);
-        let every_pickle = self
-            .messages
-            .pickles
-            .iter()
-            .all(|pickle| self.messages.test_cases.iter().any(|case| case.pickle_id == pickle.id));
+        let every_pickle = self.messages.pickles.iter().all(|pickle| {
+            self.messages
+                .test_cases
+                .iter()
+                .any(|case| case.pickle_id == pickle.id)
+        });
         finished && every_step && every_pickle
     }
 }

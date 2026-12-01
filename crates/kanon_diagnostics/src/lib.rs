@@ -61,8 +61,16 @@ mod tests {
 
     #[test]
     fn prints_with_and_without_line() {
-        let with_line = Diagnostic::new("untagged-decision", "docs/decisions/0001-a.md", "No scenario.").at_line(3);
-        assert_eq!(with_line.to_string(), "docs/decisions/0001-a.md:3: untagged-decision: No scenario.");
+        let with_line = Diagnostic::new(
+            "untagged-decision",
+            "docs/decisions/0001-a.md",
+            "No scenario.",
+        )
+        .at_line(3);
+        assert_eq!(
+            with_line.to_string(),
+            "docs/decisions/0001-a.md:3: untagged-decision: No scenario."
+        );
         let without = Diagnostic::new("broken-link", "README.md", "Bad.");
         assert_eq!(without.to_string(), "README.md: broken-link: Bad.");
     }

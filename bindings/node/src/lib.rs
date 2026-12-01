@@ -1,5 +1,8 @@
 //! The Node binding to Kanon's core, published as `@kanon/core`.
-#![allow(clippy::needless_pass_by_value, reason = "the binding tools hand over owned values")]
+#![allow(
+    clippy::needless_pass_by_value,
+    reason = "the binding tools hand over owned values"
+)]
 
 use camino::Utf8PathBuf;
 use napi::{Error, Result};
@@ -34,8 +37,14 @@ pub fn feature_files(cwd: String) -> Option<FeatureFiles> {
 /// Runs a `kanon` command with the scenarios parsed into newline-delimited Cucumber Messages.
 /// `extra` is a JSON list of diagnostics found by the package, such as doc comment checks.
 #[napi]
-pub fn run(argv: Vec<String>, cwd: String, messages: String, extra: Option<String>) -> Result<Outcome> {
-    let extra = serde_json::from_str(extra.as_deref().unwrap_or("[]")).map_err(|error| Error::from_reason(error.to_string()))?;
+pub fn run(
+    argv: Vec<String>,
+    cwd: String,
+    messages: String,
+    extra: Option<String>,
+) -> Result<Outcome> {
+    let extra = serde_json::from_str(extra.as_deref().unwrap_or("[]"))
+        .map_err(|error| Error::from_reason(error.to_string()))?;
     let outcome = kanon::run(&argv, &Utf8PathBuf::from(cwd), &messages, extra);
     Ok(Outcome {
         code: outcome.code,

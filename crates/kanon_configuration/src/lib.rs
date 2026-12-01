@@ -3,5 +3,7 @@
 mod configuration;
 mod project;
 
-pub use configuration::{Configuration, ConfigurationError, Docs, EntryPoint, CONFIGURATION_FILE, DECISIONS_FOLDER};
+pub use configuration::{
+    CONFIGURATION_FILE, Configuration, ConfigurationError, DECISIONS_FOLDER, Docs, EntryPoint,
+};
 pub use project::{FileKind, Folder, Language, Level, Project, SourceFile, TestFile};

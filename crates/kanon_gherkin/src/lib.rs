@@ -74,7 +74,9 @@ impl Messages {
     /// The document parsed from `uri`.
     #[must_use]
     pub fn document(&self, uri: &str) -> Option<&GherkinDocument> {
-        self.documents.iter().find(|document| document.uri.as_deref() == Some(uri))
+        self.documents
+            .iter()
+            .find(|document| document.uri.as_deref() == Some(uri))
     }
 
     /// The pickles compiled from `uri`, in order.
@@ -98,11 +100,18 @@ mod tests {
         let messages = Messages::from_ndjson(NDJSON).unwrap();
         let document = messages.document("a.feature").unwrap();
         let feature = document.feature.as_ref().unwrap();
-        let FeatureChild { scenario: Some(scenario), .. } = &feature.children[0] else {
+        let FeatureChild {
+            scenario: Some(scenario),
+            ..
+        } = &feature.children[0]
+        else {
             panic!("expected a scenario");
         };
         assert_eq!(scenario.tags[0].name, "@adr-0001");
-        assert_eq!(scenario.steps[0].keyword_type, Some(StepKeywordType::Context));
+        assert_eq!(
+            scenario.steps[0].keyword_type,
+            Some(StepKeywordType::Context)
+        );
         let pickle = messages.pickles_of("a.feature").next().unwrap();
         assert_eq!(pickle.tags[0].name, "@adr-0001");
     }

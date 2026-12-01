@@ -101,6 +101,8 @@
     "@emnapi/runtime": "^1.11.3",
     "@napi-rs/cli": "^3.11.1",
     "@napi-rs/wasm-runtime": "^1.2.7",
-    "@types/node": "^26.6.11"
+    "@tybys/wasm-util": "^0.10.5",
+    "@types/node": "^26.6.11",
+    "emnapi": "^1.11.3"
   }
 }

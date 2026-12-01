@@ -121,7 +121,12 @@ impl Project {
         if source.is_dir() {
             let walk = ignore::WalkBuilder::new(&source)
                 .require_git(false)
-                .filter_entry(|entry| !matches!(entry.file_name().to_str(), Some("__pycache__" | "node_modules")))
+                .filter_entry(|entry| {
+                    !matches!(
+                        entry.file_name().to_str(),
+                        Some("__pycache__" | "node_modules")
+                    )
+                })
                 .build();
             for entry in walk.flatten() {
                 if !entry.file_type().is_some_and(|kind| kind.is_file()) {
@@ -169,7 +174,10 @@ impl Project {
     /// The declared entry point whose folder is `folder`.
     #[must_use]
     pub fn entry_point(&self, folder: &Utf8Path) -> Option<&crate::EntryPoint> {
-        self.configuration.entry_points.iter().find(|entry| entry.path == folder)
+        self.configuration
+            .entry_points
+            .iter()
+            .find(|entry| entry.path == folder)
     }
 
     /// Checks the layout rules: what a tests folder may hold, where scenarios sit, and that
@@ -214,7 +222,10 @@ impl Project {
                 diagnostics.push(Diagnostic::new(
                     "entry-point-missing",
                     "kanon.toml",
-                    format!("The entry point \"{}\" is declared at {}, which is not a folder.", entry.name, entry.path),
+                    format!(
+                        "The entry point \"{}\" is declared at {}, which is not a folder.",
+                        entry.name, entry.path
+                    ),
                 ));
             }
         }
@@ -227,28 +238,33 @@ fn classify(path: &Utf8Path, tests: &str) -> SourceFile {
     let kind = match (path.file_name(), path.extension()) {
         (Some("README.md"), _) => FileKind::Readme,
         (_, Some("feature")) => FileKind::Feature,
-        (_, Some(extension)) => Language::from_extension(extension).map_or(FileKind::Other, FileKind::Code),
+        (_, Some(extension)) => {
+            Language::from_extension(extension).map_or(FileKind::Other, FileKind::Code)
+        }
         _ => FileKind::Other,
     };
     let components: Vec<&str> = path.iter().collect();
-    let test = components.iter().position(|part| *part == tests).map(|index| {
-        let owner: Utf8PathBuf = components[..index].iter().collect();
-        // The parts between the tests folder and the file name.
-        let inside = &components[index + 1..components.len() - 1];
-        let nested = inside.contains(&tests);
-        let (level, unknown_subfolder) = match inside.first() {
-            None => (None, None),
-            Some(&"unit") => (Some(Level::Unit), None),
-            Some(&"integration") => (Some(Level::Integration), None),
-            Some(other) => (None, Some((*other).to_owned())),
-        };
-        TestFile {
-            owner,
-            level,
-            unknown_subfolder,
-            nested,
-        }
-    });
+    let test = components
+        .iter()
+        .position(|part| *part == tests)
+        .map(|index| {
+            let owner: Utf8PathBuf = components[..index].iter().collect();
+            // The parts between the tests folder and the file name.
+            let inside = &components[index + 1..components.len() - 1];
+            let nested = inside.contains(&tests);
+            let (level, unknown_subfolder) = match inside.first() {
+                None => (None, None),
+                Some(&"unit") => (Some(Level::Unit), None),
+                Some(&"integration") => (Some(Level::Integration), None),
+                Some(other) => (None, Some((*other).to_owned())),
+            };
+            TestFile {
+                owner,
+                level,
+                unknown_subfolder,
+                nested,
+            }
+        });
     SourceFile { path, kind, test }
 }
 
@@ -272,7 +288,10 @@ mod tests {
 
     #[test]
     fn a_file_in_a_level_subfolder_belongs_to_the_folder_above_the_tests_folder() {
-        let file = classify("src/lending/__tests__/unit/fees.feature".into(), "__tests__");
+        let file = classify(
+            "src/lending/__tests__/unit/fees.feature".into(),
+            "__tests__",
+        );
         assert_eq!(file.kind, FileKind::Feature);
         assert_eq!(file.folder(), "src/lending");
         assert_eq!(file.test.unwrap().level, Some(Level::Unit));
@@ -292,9 +311,15 @@ mod tests {
         let folders = project.folders();
         let lending = &folders[Utf8Path::new("src/lending")];
         assert_eq!(lending.code, ["src/lending/service.py"]);
-        assert_eq!(lending.features, ["src/lending/__tests__/unit/lending.feature"]);
+        assert_eq!(
+            lending.features,
+            ["src/lending/__tests__/unit/lending.feature"]
+        );
         assert_eq!(lending.test_code, ["src/lending/__tests__/conftest.py"]);
-        assert_eq!(lending.readme.as_deref(), Some(Utf8Path::new("src/lending/README.md")));
+        assert_eq!(
+            lending.readme.as_deref(),
+            Some(Utf8Path::new("src/lending/README.md"))
+        );
     }
 
     #[test]
