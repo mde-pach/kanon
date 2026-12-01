@@ -1,0 +1,34 @@
+# Kanon's own documentation, arranged by Kanon from a passing run:
+#   cd bindings/python && .venv/bin/pytest compatibility --kanon-pages
+site_name: Kanon
+site_description: Documentation that can't drift from the code.
+docs_dir: docs/generated
+theme:
+  name: material
+  features:
+    - navigation.tabs
+    - navigation.sections
+plugins:
+  - search
+  - literate-nav:
+      nav_file: SUMMARY.md
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [bindings/python/python, bindings/python/compatibility]
+          options:
+            docstring_section_style: list
+            show_source: false
+            show_signature_annotations: true
+            separate_signature: true
+markdown_extensions:
+  - attr_list
+  - md_in_html
+  - admonition
+  - pymdownx.details
+  - toc
+extra_css:
+  - kanon.css
+
+exclude_docs: |
+  SUMMARY.md

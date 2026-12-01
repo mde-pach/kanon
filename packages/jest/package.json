@@ -1,0 +1,45 @@
+{
+  "name": "@kanon/jest",
+  "version": "0.1.0",
+  "description": "Runs Gherkin scenarios as Jest tests.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./jest-preset": "./jest-preset.js",
+    "./transform": "./dist/transform.js",
+    "./runtime": {
+      "types": "./dist/runtime.d.ts",
+      "default": "./dist/runtime.js"
+    },
+    "./setup": "./dist/setup.js",
+    "./reporter": "./dist/reporter.js"
+  },
+  "files": [
+    "dist",
+    "jest-preset.js"
+  ],
+  "engines": {
+    "node": ">= 22.12"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@kanon/core": "workspace:^"
+  },
+  "peerDependencies": {
+    "jest": "^30.5.2"
+  },
+  "devDependencies": {
+    "@jest/globals": "^30.5.2",
+    "@types/node": "^26.6.11",
+    "jest": "^30.5.2",
+    "typescript": "~6.0.3"
+  }
+}

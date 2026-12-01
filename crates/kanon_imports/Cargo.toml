@@ -1,0 +1,26 @@
+[package]
+name = "kanon_imports"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+camino = { workspace = true }
+kanon_configuration = { workspace = true }
+kanon_diagnostics = { workspace = true }
+oxc_allocator = { workspace = true }
+oxc_ast = { workspace = true }
+oxc_ast_visit = "0.161.0"
+oxc_parser = { workspace = true }
+oxc_resolver = { workspace = true }
+oxc_span = { workspace = true }
+ruff_python_ast = { workspace = true }
+ruff_python_parser = { workspace = true }
+ruff_text_size = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

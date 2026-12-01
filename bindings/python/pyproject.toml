@@ -1,0 +1,38 @@
+[build-system]
+requires = ["maturin>=1.16,<2"]
+build-backend = "maturin"
+
+[project]
+name = "kanon"
+description = "Documentation that can't drift from the code."
+readme = "../../README.md"
+requires-python = ">=3.11"
+dynamic = ["version"]
+dependencies = [
+    "coverage>=7.18",
+    "cucumber-expressions>=20.2",
+    "gherkin-official>=43.0",
+    "pydoclint>=0.12",
+    "pytest>=9.2",
+    "pytest-bdd>=9.0.1",
+    "pytest-socket>=0.8.1",
+]
+
+[project.scripts]
+kanon = "kanon.__main__:main"
+
+[project.entry-points.pytest11]
+kanon = "kanon.pytest_plugin"
+
+[tool.maturin]
+python-source = "python"
+module-name = "kanon._kanon"
+manifest-path = "Cargo.toml"
+
+[dependency-groups]
+docs = [
+    "mkdocs-literate-nav>=0.6.3",
+    "mkdocs-material>=9.8.2",
+    "mkdocstrings-python>=2.0.11",
+    "ruff>=0.14",
+]

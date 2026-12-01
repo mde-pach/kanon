@@ -1,0 +1,25 @@
+[package]
+name = "kanon_pages"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+camino = { workspace = true }
+ignore = { workspace = true }
+kanon_configuration = { workspace = true }
+kanon_decisions = { workspace = true }
+kanon_diagnostics = { workspace = true }
+kanon_gherkin = { workspace = true }
+kanon_imports = { workspace = true }
+pulldown-cmark = { workspace = true }
+regex = { workspace = true }
+serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

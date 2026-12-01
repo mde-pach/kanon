@@ -1,0 +1,55 @@
+[workspace]
+members = ["crates/*", "bindings/*"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+publish = false
+
+[workspace.dependencies]
+kanon = { path = "crates/kanon" }
+kanon_configuration = { path = "crates/kanon_configuration" }
+kanon_decisions = { path = "crates/kanon_decisions" }
+kanon_diagnostics = { path = "crates/kanon_diagnostics" }
+kanon_gherkin = { path = "crates/kanon_gherkin" }
+kanon_imports = { path = "crates/kanon_imports" }
+kanon_pages = { path = "crates/kanon_pages" }
+
+camino = { version = "1.2.6", features = ["serde1"] }
+clap = { version = "4.6.10", features = ["derive"] }
+ignore = "0.4.35"
+napi = "3.16.3"
+napi-build = "2.7.0"
+napi-derive = "3.7.2"
+oxc_allocator = "0.161.0"
+oxc_ast = "0.161.0"
+oxc_parser = "0.161.0"
+oxc_resolver = "11.24.3"
+oxc_span = "0.161.0"
+pulldown-cmark = { version = "0.13.6", default-features = false }
+pyo3 = "0.30.1"
+regex = "1.13.2"
+# Astral publishes Ruff's parser as an internal component crate with no stability promise: pin it exactly.
+ruff_python_ast = "=0.0.23"
+ruff_python_parser = "=0.0.23"
+ruff_text_size = "=0.0.23"
+serde = { version = "1.0.229", features = ["derive"] }
+serde-saphyr = "2.2.0"
+serde_json = "1.0.154"
+tempfile = "3.27.0"
+toml = "1.2.3"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+
+[profile.release]
+lto = true
+strip = "symbols"

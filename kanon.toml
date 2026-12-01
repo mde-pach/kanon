@@ -1,0 +1,6 @@
+# Kanon checks and documents itself. Its code is spread over the repository
+# (bindings/, packages/), so the whole repository is its source.
+source = "."
+
+[docs]
+include = ["docs"]

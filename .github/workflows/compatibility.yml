@@ -1,0 +1,68 @@
+# Runs the Rust tests, then the shared features in compatibility/features through every package.
+name: Compatibility
+on:
+  push:
+    branches:
+      - main
+  pull_request: null
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test
+      - run: cargo clippy --all-targets -- -D warnings
+  python:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bindings/python
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: astral-sh/setup-uv@v10
+      - run: uv venv --python 3.12 .venv
+      - run: uv pip install --python .venv/bin/python maturin
+      - run: VIRTUAL_ENV=$PWD/.venv .venv/bin/maturin develop
+      - run: .venv/bin/pytest compatibility
+      - name: Kanon's own checks, with pydoclint
+        run: bindings/python/.venv/bin/kanon check
+        working-directory: .
+  vitest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: yarn
+      - run: yarn install
+      - run: yarn workspace @kanon/core build:debug
+      - run: yarn workspace @kanon/vitest build
+      - run: yarn workspace @kanon/jest build
+      - run: yarn vitest run --config compatibility/vitest.config.ts
+        working-directory: packages/vitest
+      - name: Kanon's own checks, with eslint-plugin-jsdoc
+        run: node bindings/node/dist/cli.js check
+  jest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: yarn
+      - run: yarn install
+      - run: yarn workspace @kanon/core build:debug
+      - run: yarn workspace @kanon/vitest build
+      - run: yarn workspace @kanon/jest build
+      - run: yarn vitest run --config compatibility/vitest.config.ts
+        working-directory: packages/vitest
+        env:
+          KANON_RUNNER: jest

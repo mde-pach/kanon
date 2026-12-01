@@ -1,0 +1,21 @@
+[package]
+name = "kanon_decisions"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+camino = { workspace = true }
+kanon_configuration = { workspace = true }
+kanon_diagnostics = { workspace = true }
+kanon_gherkin = { workspace = true }
+regex = { workspace = true }
+serde = { workspace = true }
+serde-saphyr = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

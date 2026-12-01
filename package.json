@@ -1,0 +1,9 @@
+{
+  "name": "kanon-workspace",
+  "private": true,
+  "workspaces": [
+    "bindings/node",
+    "packages/*"
+  ],
+  "packageManager": "yarn@4.19.0"
+}
