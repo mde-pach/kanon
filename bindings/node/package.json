@@ -80,11 +80,12 @@
   },
   "scripts": {
     "artifacts": "napi artifacts",
-    "build": "napi build --platform --release --esm && tsc -p tsconfig.json",
-    "build:debug": "napi build --platform --esm && tsc -p tsconfig.json",
+    "build": "napi build --platform --release --esm",
+    "build:debug": "napi build --platform --esm",
     "prepublishOnly": "napi prepublish -t npm",
     "version": "napi version",
-    "test": "node -e \"import('./index.js').then((m) => process.exit(m.run(['--version'], process.cwd(), '').stdout.startsWith('kanon ') ? 0 : 1))\""
+    "test": "node -e \"import('./index.js').then((m) => process.exit(m.run(['--version'], process.cwd(), '').stdout.startsWith('kanon ') ? 0 : 1))\"",
+    "build:ts": "tsc -p tsconfig.json"
   },
   "dependencies": {
     "@cucumber/cucumber-expressions": "^20.2.0",

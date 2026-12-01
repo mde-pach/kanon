@@ -40,12 +40,13 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: yarn
-      - run: yarn install
-      - run: yarn workspace @kanon/core build:debug
-      - run: yarn workspace @kanon/vitest build
-      - run: yarn workspace @kanon/jest build
-      - run: yarn vitest run --config compatibility/vitest.config.ts
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run build:debug && bun run build:ts
+        working-directory: bindings/node
+      - run: bun run --filter @kanon/vitest build
+      - run: bun run --filter @kanon/jest build
+      - run: bun run vitest run --config compatibility/vitest.config.ts
         working-directory: packages/vitest
       - name: Kanon's own checks, with eslint-plugin-jsdoc
         run: node bindings/node/dist/cli.js check
@@ -57,12 +58,13 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: yarn
-      - run: yarn install
-      - run: yarn workspace @kanon/core build:debug
-      - run: yarn workspace @kanon/vitest build
-      - run: yarn workspace @kanon/jest build
-      - run: yarn vitest run --config compatibility/vitest.config.ts
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run build:debug && bun run build:ts
+        working-directory: bindings/node
+      - run: bun run --filter @kanon/vitest build
+      - run: bun run --filter @kanon/jest build
+      - run: bun run vitest run --config compatibility/vitest.config.ts
         working-directory: packages/vitest
         env:
           KANON_RUNNER: jest

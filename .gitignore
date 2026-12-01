@@ -1,7 +1,5 @@
 /target/
 node_modules/
-.yarn/*
-!.yarn/releases
 *.node
 *.wasm
 __pycache__/
