@@ -692,11 +692,7 @@ impl<'a> Context<'a> {
         if used.steps.is_empty() {
             return;
         }
-        let local = |path: &str| -> String {
-            Utf8Path::new(path)
-                .strip_prefix(&page.folder)
-                .map_or_else(|_| path.to_owned(), std::string::ToString::to_string)
-        };
+        let local = |path: &str| local_path(&page.folder, path);
         let mut fixtures: Vec<String> = Vec::new();
         let mut users: HashMap<String, Vec<String>> = HashMap::new();
         out.push_str("## Steps {: #steps }\n\n");
@@ -748,9 +744,22 @@ impl<'a> Context<'a> {
                 let _ = write!(out, "{}\n\n", doc.trim());
             }
         }
+        self.fixtures_section(out, page, used, fixtures, &users);
+    }
+
+    /// The Fixtures section: each fixture the page's steps use, and the fixtures they depend on.
+    fn fixtures_section(
+        &self,
+        out: &mut String,
+        page: &PageInfo<'_>,
+        used: &Used,
+        fixtures: Vec<String>,
+        users: &HashMap<String, Vec<String>>,
+    ) {
         if fixtures.is_empty() {
             return;
         }
+        let local = |path: &str| local_path(&page.folder, path);
         out.push_str("## Fixtures {: #fixtures }\n\n");
         for name in fixtures {
             let _ = write!(
@@ -1025,6 +1034,13 @@ impl<'a> Context<'a> {
         }
         out
     }
+}
+
+/// A path shown relative to the page's folder, when it is inside it.
+fn local_path(folder: &Utf8Path, path: &str) -> String {
+    Utf8Path::new(path)
+        .strip_prefix(folder)
+        .map_or_else(|_| path.to_owned(), ToString::to_string)
 }
 
 /// Escapes text for HTML.
