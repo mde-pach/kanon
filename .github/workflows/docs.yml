@@ -1,5 +1,5 @@
-# Builds Kanon's documentation from the passing runs of kanon-py and kanon-ts against this
-# commit, and deploys it to GitHub Pages.
+# Builds Kanon's site, the README, guides and decision records, with VitePress, and deploys it
+# to GitHub Pages.
 name: Docs
 
 on:
@@ -19,13 +19,9 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: astral-sh/setup-uv@v10.4.1
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
       - uses: oven-sh/setup-bun@v2
-      - run: scripts/docs.sh
+      - run: bun install --frozen-lockfile
+      - run: bun run docs:build
       - uses: actions/upload-pages-artifact@v5
         with:
           path: .vitepress/dist

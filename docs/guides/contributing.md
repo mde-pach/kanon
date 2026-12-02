@@ -28,11 +28,19 @@ Decision records are in `docs/decisions/`, in [MADR](https://adr.github.io/madr/
 recorded. A record is never edited after it is recorded, except to mark it superseded by a
 newer one, and every record not superseded is tagged by at least one scenario.
 
-## The documentation
+## Checking against both packages
 
-This site is built from the runs of both packages. `scripts/docs.sh` clones kanon-py and
-kanon-ts into `target/kanon-packages/`, puts this checkout in their `core/`, runs the shared
-features through both, joins their reports with
-`kanon pages`, and builds the site with VitePress into `.vitepress/dist/`; then
-`npx vitepress preview` serves it. It needs Rust, uv, Node and Bun. CI runs it on every change, so a change to the core is checked against both packages
-before it is merged.
+`scripts/compatibility.sh` clones kanon-py and kanon-ts into `target/kanon-packages/`, puts
+this checkout in their `core/`, runs the shared features through both, then Kanon's checks on
+the core. It needs Rust, uv, Node and Bun. CI runs it on every change, so a change to the core
+is checked against both packages before it is merged.
+
+## The site
+
+This site is the README, the guides and the decision records, as written. Kanon generates the
+packages' sites, not this one.
+
+```sh
+bun install
+bun run docs:dev      # or docs:build, into .vitepress/dist/
+```

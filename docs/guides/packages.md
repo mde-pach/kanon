@@ -8,7 +8,7 @@ runner and documentation tool, and has its own documentation:
 - [Kanon for TypeScript](https://mde-pach.github.io/kanon-ts/): `@kanon/vitest`,
   `@kanon/jest`, `@kanon/vitepress`, and `@kanon/core` with the `kanon` command.
 
-Both packages pass the same scenarios, the [shared features](../../compatibility/features/README.md),
+Both packages pass the same scenarios, the [shared features](https://github.com/mde-pach/kanon/tree/main/compatibility/features),
 each with its own step definitions; only the doc comment checks are each language's own.
 
 ## A project in both languages

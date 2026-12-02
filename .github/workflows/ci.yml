@@ -32,6 +32,4 @@ jobs:
         with:
           node-version: 24
       - uses: oven-sh/setup-bun@v2
-      - run: scripts/docs.sh
-      - name: Kanon's checks on the core
-        run: target/kanon-packages/kanon-py/.venv/bin/kanon check
+      - run: scripts/compatibility.sh

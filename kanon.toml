@@ -1,5 +1,5 @@
-# Kanon checks and documents itself. The core holds no Python or TypeScript code: its pages
-# come from the shared features, run by kanon-py and kanon-ts.
+# Kanon checks itself. The core holds no Python or TypeScript code; its site is written by hand
+# and built with VitePress. The documents below are checked for broken links.
 source = "."
 
 [docs]

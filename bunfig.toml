@@ -1,0 +1,3 @@
+[install]
+# Like Yarn's quarantine: install no version published less than a day ago.
+minimumReleaseAge = 86400
