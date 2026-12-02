@@ -1,10 +1,10 @@
 # Kanon's repositories and names
 
-Kanon is a core and one repository per language ([ADR-0011](decisions/0011-a-core-repository-and-one-repository-per-language.md)):
+Kanon is a core and one repository per language ([ADR-0011](https://github.com/mde-pach/kanon/blob/main/docs/decisions/0011-a-core-repository-and-one-repository-per-language.md)):
 
 - [kanon](https://github.com/mde-pach/kanon), the core: the Rust crates, the shared `.feature` files every package must pass, and Kanon's decision records.
 - [kanon-py](https://github.com/mde-pach/kanon-py): the Python package, published as `kanon`.
-- [kanon-ts](https://github.com/mde-pach/kanon-ts): the TypeScript packages, published under `@kanon` ([ADR-0009](decisions/0009-kanon-is-published-as-kanon-on-pypi-and-under-kanon-on-npm.md)).
+- [kanon-ts](https://github.com/mde-pach/kanon-ts): the TypeScript packages, published under `@kanon` ([ADR-0009](https://github.com/mde-pach/kanon/blob/main/docs/decisions/0009-kanon-is-published-as-kanon-on-pypi-and-under-kanon-on-npm.md)).
 
 Each package pins the core as a Git submodule at `core/`. What belongs where follows one rule: what only reads the project goes in the core; what hooks into a test runner or a documentation tool while it runs stays in the language's package.
 

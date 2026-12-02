@@ -1,28 +1,30 @@
-// Kanon's site: the README, the guides and the decision records, as written, with VitePress.
-import { readdirSync, readFileSync } from 'node:fs';
+// Kanon's site: what Kanon is and how it works, written by hand and built with VitePress.
+// Kanon generates the packages' sites, not this one.
 import { defineConfig } from 'vitepress';
 
-const decisions = new URL('../docs/decisions/', import.meta.url);
-
-/** Each decision record, titled by its number and heading, in order. */
-function records() {
-  return readdirSync(decisions)
-    .filter((file) => /^\d{4}-.*\.md$/.test(file))
-    .sort()
-    .map((file) => {
-      const text = readFileSync(new URL(file, decisions), 'utf8');
-      const title = /^# (.+)$/m.exec(text)?.[1] ?? file;
-      const superseded = /^status: superseded/m.test(text) ? ' (superseded)' : '';
-      return { text: `${file.slice(0, 4)} ${title}${superseded}`, link: `/docs/decisions/${file.replace(/\.md$/, '')}` };
-    });
-}
+const concepts = [
+  { text: 'Scenarios', link: '/docs/concepts/scenarios' },
+  { text: 'Tests folders and levels', link: '/docs/concepts/tests-folders' },
+  { text: 'Isolation', link: '/docs/concepts/isolation' },
+  { text: 'Entry points', link: '/docs/concepts/entry-points' },
+  { text: 'Decision records', link: '/docs/concepts/decisions' },
+  { text: 'Doc comments and documents', link: '/docs/concepts/doc-comments' },
+  { text: 'Checks and the baseline', link: '/docs/concepts/checks' },
+  { text: 'The generated documentation', link: '/docs/concepts/documentation' },
+  { text: 'How Kanon is built', link: '/docs/concepts/architecture' },
+];
 
 const guides = [
-  { text: 'Packages', link: '/docs/guides/packages' },
   { text: 'Configuration', link: '/docs/guides/configuration' },
   { text: 'The kanon command', link: '/docs/guides/command' },
+  { text: 'A project in both languages', link: '/docs/guides/packages' },
   { text: 'Contributing', link: '/docs/guides/contributing' },
   { text: 'Repositories and names', link: '/docs/repository-layout' },
+];
+
+const sidebar = [
+  { text: 'Concepts', items: concepts },
+  { text: 'Guides', items: guides },
 ];
 
 export default defineConfig({
@@ -30,18 +32,16 @@ export default defineConfig({
   description: "Documentation that can't drift from the code.",
   base: '/kanon/',
   cleanUrls: true,
-  srcExclude: ['CLAUDE.md', 'docs/design.md', 'mockup/**', 'compatibility/**', 'crates/**', 'schema/**', 'target/**'],
+  // Decision records stay in the repository: the site explains the framework, not its history.
+  srcExclude: ['CLAUDE.md', 'docs/design.md', 'docs/decisions/**', 'mockup/**', 'compatibility/**', 'crates/**', 'schema/**', 'target/**'],
   rewrites: { 'README.md': 'index.md' },
   sitemap: { hostname: 'https://mde-pach.github.io/kanon/' },
   themeConfig: {
     nav: [
+      { text: 'Concepts', link: concepts[0]!.link },
       { text: 'Guides', link: guides[0]!.link },
-      { text: 'Decisions', link: records()[0]!.link },
     ],
-    sidebar: [
-      { text: 'Guides', items: guides },
-      { text: 'Decisions', items: records() },
-    ],
+    sidebar,
     search: { provider: 'local' },
     outline: [2, 3],
     socialLinks: [{ icon: 'github', link: 'https://github.com/mde-pach/kanon' }],
