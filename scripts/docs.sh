@@ -6,7 +6,7 @@ set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 work="$root/target/kanon-packages"
-mkdir -p "$work"
+mkdir -p "$work" "$root/.kanon"
 
 for repository in kanon-py kanon-ts; do
   if [ ! -d "$work/$repository/.git" ]; then
