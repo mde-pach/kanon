@@ -1,7 +1,8 @@
 /target/
 /.kanon/
-/site/
+/.vitepress/cache/
+/.vitepress/dist/
 # Left by local package builds; never part of the core.
-node_modules/
+node_modules
 __pycache__/
 .venv/

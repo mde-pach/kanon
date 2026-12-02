@@ -32,6 +32,6 @@ newer one, and every record not superseded is tagged by at least one scenario.
 
 This site is built from the runs of both packages. `scripts/docs.sh` clones kanon-py and
 kanon-ts, runs the shared features through both against this checkout, joins their reports with
-`kanon pages`, and builds the site with the MkDocs plugin into `site/`. It needs Rust, uv, Node
+`kanon pages`, and builds the site with VitePress into `.vitepress/dist/`. It needs Rust, uv, Node
 and Bun. CI runs it on every change, so a change to the core is checked against both packages
 before it is merged.

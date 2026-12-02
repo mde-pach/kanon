@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds Kanon's site: runs the shared features through kanon-py and kanon-ts against this
-# checkout, joins their run reports with `kanon pages`, and builds the site with the MkDocs
-# plugin. Needs Rust, uv, Node and Bun.
+# checkout, joins their run reports with `kanon pages`, and builds the site with VitePress and
+# @kanon/vitepress, from the kanon-ts checkout. Needs Rust, uv, Node and Bun.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -11,6 +11,10 @@ mkdir -p "$work" "$root/.kanon"
 for repository in kanon-py kanon-ts; do
   if [ ! -d "$work/$repository/.git" ]; then
     git clone --quiet --depth 1 "https://github.com/mde-pach/$repository" "$work/$repository"
+  else
+    # A disposable checkout: bring it to the package's latest commit.
+    git -C "$work/$repository" fetch --quiet --depth 1 origin main
+    git -C "$work/$repository" reset --quiet --hard FETCH_HEAD
   fi
   # The package runs against this checkout of the core, not its pinned one.
   rm -rf "$work/$repository/core"
@@ -35,4 +39,6 @@ KANON_REPORT="$root/.kanon/typescript.json" bun run vitest run --config tests/vi
 
 cd "$root"
 "$work/kanon-py/.venv/bin/kanon" pages --strip core/ kanon-py=.kanon/python.json kanon-ts=.kanon/typescript.json
-DISABLE_MKDOCS_2_WARNING=true "$work/kanon-py/.venv/bin/mkdocs" build --strict
+# The site's config imports @kanon/vitepress, built in the kanon-ts checkout.
+ln -sfn "$work/kanon-ts/node_modules" "$root/node_modules"
+node node_modules/vitepress/bin/vitepress.js build
