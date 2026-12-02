@@ -241,54 +241,32 @@ Rule names and error messages are settled as cases arise. *Decided.*
 
 ## Generated pages
 
-The framework arranges Markdown pages from the project's files and renders their parts with existing tools. Pages are generated only from a run in which every scenario passes. The core arranges the pages as a model, `pages.json`, and each package renders it with its language's tools: MkDocs with the Material theme and mkdocstrings for Python, VitePress with TypeDoc for TypeScript (ADR-0012). *Decided.* The pages below were reviewed on the mockup (`mockup/` in this bundle). *Decided.*
+The framework arranges pages from the project's files and a passing run, and renders their parts with existing tools. Pages are generated only from a run in which every scenario passes. The core arranges the pages as a model, `pages.json`, and each package renders it with its language's tools: MkDocs with the Material theme and mkdocstrings for Python, VitePress with TypeDoc for TypeScript (ADR-0012). *Decided.* The documentation shows what the system does, then how it is built (ADR-0014); the pages were reviewed on the mockups in `mockup/`, one per renderer. *Decided.*
 
 ```text
-Home                the project's README.md, or docs/index.md when it exists
-<custom documents>  included as written
-Reference
-  <entry point>     one page per declared entry point, named by its declaration
-  Code reference    one page per folder, nested as the folders are
-Decisions           every decision record, then one page per record
+Home              the project's README.md, then a card per entry point and per area
+<custom documents> included as written
+What it does      the entry points, each with its Features; By tag
+How it's built    the areas, nested as the folders are, each with its Features
+Code reference    each folder's API and step definitions; a page per fixture
+Decisions         the index; a page per record, reached from the index
+About these docs  what the documentation is and where each part comes from
 ```
 
-**Structure**
+**Areas.** An area is a folder with code or scenarios, or a folder with a README above areas. Its README's first heading is its title, its first sentence its summary wherever it is listed, and the rest opens its page; without a README, the folder's name and doc comment. A single area holding all the others, with nothing of its own, opens "How it's built" with its README. A folder with its own `kanon.toml` is another project. *Decided.*
 
-- Home is the root `README.md`, included unchanged. `docs/index.md` replaces it when it exists. *Decided.*
-- Custom documents are included as written. How they are grouped in the navigation is open.
-- Reference has no landing page. It opens on the first entry point, because the navigation already lists every page. *Decided.*
-- Entry points keep their declared order. Folder pages follow the folder tree, alphabetically. *Decided.*
-- A folder's `README.md` gives its page title (its first heading) and introduction (the rest). Without one, the title is the folder name and the introduction is the folder's doc comment. *Decided.*
-- Links and `@adr-` references in READMEs and custom documents must resolve. A broken one fails the run. *Decided.*
-- The group of folder pages is called "Code reference", the label used by the mkdocstrings recipe. *Decided by Claude at the owner's request.*
-- No page repeats what the navigation or the theme already gives: no overview page, no map page, no feature index, no counts. Search comes from the theme. *Decided.*
-- Generated content is headings, lists and short lines, never tables. Hand-written content keeps whatever it contains. *Decided.*
+**A Feature's page.** *Decided.*
 
-**Entry-point and folder pages.** *Decided.*
+1. The file, and the Feature's tags as links to their decision records.
+2. **Rules**: the Feature's description, then its scenarios as a list of links.
+3. **How it's tested**: a fixed sentence for the kind of scenario (an area on its own, an area with the code it reaches, or an entry point from outside), then each fixture the steps use, with the first sentence of its doc comment, and what it is built from nested beneath. Each fixture links to its page.
+4. **Scenarios**: Backgrounds, Rules and scenarios, each step linking to its definition. A Scenario Outline shows its steps with the column names in place, then each Examples table as Gherkin has it.
 
-1. The title, then one line: the folder's path, the folders it reaches or is reached from (worked out from imports), and the interface docs link when the entry point declares one.
-2. The introduction.
-3. One section per Feature, with one line under its heading. That line gives the level (on folder pages only, since every scenario at an entry point is functional), the file, and the Feature's tags as links to their decision records.
-4. A Background is shown once, under its Feature or Rule. A Rule is a sub-heading with its scenarios beneath it. Each scenario is a heading followed by its steps as a list, one step per line.
-5. A Scenario Outline shows its steps with the column names in place. Each Examples block is a collapsed block named after it. Inside, each example is written out as its own list of steps, with that row's values in bold.
-6. Every step links to its definition in the Steps section.
-7. **Steps**: each step definition, with its keyword, its Cucumber Expression, its file and line, the fixtures it uses, and its doc comment.
-8. **Fixtures**: each fixture, with its file, its scope, the fixtures it depends on, its doc comment, and the steps that use it. A fixture from a library (such as pytest's `pytester`) links to that library's documentation.
-9. **API**: the folder's doc comments, rendered by mkdocstrings with parameters as lists.
+**Code reference.** A folder's page: its path, the folders it reaches and is reached from, and its API, rendered by mkdocstrings or TypeDoc. A folder's step definitions: keyword, expression, file and line, fixtures, doc comment. A fixture's page: its doc comment, file, lifetime, what it is built from, and what uses it. *Decided.*
 
-**Decisions.** *Decided.*
+**Decisions.** The index shows every record in number order, with its status, date and chosen option; superseded records are greyed out. A record's page shows the record as written, then the scenarios that show it, by Feature. *Decided.*
 
-- The index shows every record in number order. Each entry gives:
-    - its title, linking to the full record;
-    - its status: Accepted, or Superseded by ADR-NNNN with a link (a record that replaces another says so);
-    - its date;
-    - the "Chosen option" sentence of its Decision Outcome.
-
-    Superseded records stay in the list, greyed out.
-
-- A record's page shows the record as written, then "Scenarios tagged @adr-NNNN". These are the scenarios carrying the tag, grouped by the page they appear on, with their level.
-
-Collapsed blocks use pymdownx.details in MkDocs. Each later adapter needs its own equivalent.
+Every page ends with the day it was generated, the commit, and the file it comes from. Generated content uses headings, lists and short lines; a Scenario Outline's Examples keep their table. *Decided.*
 
 ## Configuration
 
@@ -396,7 +374,7 @@ The rules were tried on Shelf, a small lending service built twice (Python and T
 ## Sources
 
 - [Docs True by Construction](https://claude.ai/artifact/PMkwGJnNGUhifg3rtwrVAw): the experiment page
-- [Kanon documentation mockup](https://claude.ai/artifact/M7yy9GRoYYPJbeHm5FfNY7): the reviewed pages (copied into `mockup/`)
+- Reviewed mockups of the generated documentation (copied into `mockup/`): [MkDocs](https://claude.ai/artifact/Gmiai1v39AoCL1Ck3m51RN), [VitePress](https://claude.ai/artifact/VKos8g7Ns6maYT7StRzZp3)
 - [Kanon: how generated documentation is organised](https://claude.ai/artifact/1hjQQqaixreBmDv6Uz8TZe): the approaches compared
 - [MADR](https://adr.github.io/madr/)
 - [gherkin-official (Python)](https://pypi.org/project/gherkin-official/), [pytest-bdd](https://pypi.org/project/pytest-bdd/)

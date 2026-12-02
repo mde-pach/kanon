@@ -11,12 +11,23 @@ use serde::{Deserialize, Serialize};
 pub struct Site {
     /// Version of this format. It changes when the model changes in a way renderers must follow.
     pub format: u32,
+    /// When and from what the site was generated.
+    pub generated: Generated,
     pub pages: Vec<Page>,
     pub nav: Vec<NavItem>,
 }
 
+/// When and from what the site was generated, for the line every page ends with.
+#[derive(Clone, Debug, Default, Deserialize, Serialize, JsonSchema, PartialEq, Eq)]
+pub struct Generated {
+    /// The day the pages were written, `YYYY-MM-DD`.
+    pub date: String,
+    /// The commit checked out, when the project is a Git repository.
+    pub commit: Option<String>,
+}
+
 /// The current format version.
-pub const FORMAT: u32 = 1;
+pub const FORMAT: u32 = 2;
 
 /// One page.
 #[derive(Clone, Debug, Deserialize, Serialize, JsonSchema, PartialEq, Eq)]
@@ -27,6 +38,8 @@ pub struct Page {
     pub id: String,
     pub title: String,
     pub kind: PageKind,
+    /// The file the page mostly comes from, relative to the project root.
+    pub source: Option<String>,
     pub blocks: Vec<Block>,
 }
 
@@ -37,14 +50,32 @@ pub enum PageKind {
     Home,
     /// A custom document, included as written.
     Document,
+    /// The landing page of "What it does": the entry points and their Features.
+    WhatItDoes,
+    /// The landing page of "How it's built": the areas and their Features.
+    HowItsBuilt,
     /// A declared entry point.
     EntryPoint,
-    /// A folder in the Code reference.
-    Folder,
+    /// An area: a folder with code or scenarios, or one that holds areas.
+    Area,
+    /// One Feature: its rules, how it is tested, and its scenarios.
+    Feature,
+    /// The scenarios grouped by their tags.
+    ByTag,
+    /// The landing page of the Code reference.
+    CodeReference,
+    /// A folder's API.
+    CodeFolder,
+    /// The step definitions of a folder.
+    Steps,
+    /// One fixture.
+    Fixture,
     /// The list of decision records.
     Decisions,
     /// One decision record.
     Decision,
+    /// What the documentation is and where each part comes from.
+    About,
 }
 
 /// A block of a page, in reading order.
@@ -69,15 +100,28 @@ pub enum Block {
     /// A short label above a list of steps, such as "Background".
     #[schemars(title = "LabelBlock")]
     Label { text: String },
+    /// A paragraph of generated text.
+    #[schemars(title = "ParagraphBlock")]
+    Paragraph { text: Vec<Inline> },
     /// Steps, one per line.
     #[schemars(title = "StepsBlock")]
     Steps { steps: Vec<StepLine> },
-    /// One Examples block of a Scenario Outline, collapsed, with each row written out.
+    /// One Examples block of a Scenario Outline: its title, and its table as Gherkin has it.
     #[schemars(title = "ExamplesBlock")]
     Examples {
         title: String,
-        rows: Vec<Vec<StepLine>>,
+        header: Vec<String>,
+        rows: Vec<Vec<String>>,
     },
+    /// A list of pages or places, each with a one-line summary.
+    #[schemars(title = "EntriesBlock")]
+    Entries { items: Vec<Entry> },
+    /// The same as entries, shown as cards, as on the home page.
+    #[schemars(title = "CardsBlock")]
+    Cards { items: Vec<Entry> },
+    /// The fixtures scenarios start from, each with what it is built from nested beneath.
+    #[schemars(title = "FixturesBlock")]
+    Fixtures { items: Vec<FixtureLine> },
     /// A step definition, in the Steps section.
     #[schemars(title = "DefinitionBlock")]
     Definition {
@@ -86,15 +130,6 @@ pub enum Block {
         expression: String,
         meta: Vec<Vec<Inline>>,
         doc: Option<String>,
-    },
-    /// A fixture, in the Fixtures section.
-    #[schemars(title = "FixtureBlock")]
-    Fixture {
-        id: String,
-        name: String,
-        meta: Vec<Vec<Inline>>,
-        doc: Option<String>,
-        used_by: Vec<Vec<Inline>>,
     },
     /// The folder's API, rendered by the language's documentation tool.
     #[schemars(title = "ApiBlock")]
@@ -111,6 +146,28 @@ pub enum Block {
     /// A list of links, such as the scenarios tagged with a decision.
     #[schemars(title = "LinksBlock")]
     Links { items: Vec<Vec<Inline>> },
+}
+
+/// One item of a list of entries or cards.
+#[derive(Clone, Debug, Deserialize, Serialize, JsonSchema, PartialEq, Eq)]
+pub struct Entry {
+    pub title: Vec<Inline>,
+    /// A sentence the project wrote about it, such as the first one of its README.
+    pub summary: Option<String>,
+}
+
+/// A fixture in a "How it's tested" list.
+#[derive(Clone, Debug, Deserialize, Serialize, JsonSchema, PartialEq, Eq)]
+pub struct FixtureLine {
+    pub name: String,
+    /// Its page, or a library's documentation for it.
+    pub target: Option<Target>,
+    /// The first sentence of its doc comment.
+    pub summary: Option<String>,
+    /// The library that provides it, such as `pytest`.
+    pub library: Option<String>,
+    /// The fixtures it is built from.
+    pub children: Vec<FixtureLine>,
 }
 
 /// A module or file whose doc comments the API section shows.
@@ -130,8 +187,8 @@ pub struct StepLine {
     /// The keyword as written: `Given`, `And`, `Soit`.
     pub keyword: String,
     pub text: Vec<Inline>,
-    /// The anchor of its definition in the Steps section, when it has one.
-    pub definition: Option<String>,
+    /// Its step definition, when it has one.
+    pub definition: Option<Target>,
     pub argument: Option<StepArgument>,
 }
 
@@ -278,10 +335,9 @@ impl Block {
     /// The anchor the block can be linked at, if any.
     fn id(&self) -> Option<&str> {
         match self {
-            Self::Heading { id, .. }
-            | Self::Definition { id, .. }
-            | Self::Fixture { id, .. }
-            | Self::Decision { id, .. } => Some(id),
+            Self::Heading { id, .. } | Self::Definition { id, .. } | Self::Decision { id, .. } => {
+                Some(id)
+            }
             _ => None,
         }
     }
@@ -293,7 +349,9 @@ impl Block {
             }
         };
         match self {
-            Self::Heading { text, .. } => lines(std::slice::from_ref(text)),
+            Self::Heading { text, .. } | Self::Paragraph { text } => {
+                lines(std::slice::from_ref(text));
+            }
             Self::Decision { title, meta, .. } => {
                 lines(std::slice::from_ref(title));
                 lines(meta);
@@ -301,17 +359,17 @@ impl Block {
             Self::Meta { items } | Self::Links { items } | Self::Definition { meta: items, .. } => {
                 lines(items);
             }
-            Self::Fixture { meta, used_by, .. } => {
-                lines(meta);
-                lines(used_by);
-            }
-            Self::Steps { steps } => visit_steps(steps, check),
-            Self::Examples { rows, .. } => {
-                for row in rows {
-                    visit_steps(row, check);
+            Self::Entries { items } | Self::Cards { items } => {
+                for item in items {
+                    visit_inlines(&item.title, check);
                 }
             }
-            Self::Markdown { .. } | Self::Label { .. } | Self::Api { .. } => {}
+            Self::Fixtures { items } => visit_fixtures(items, check),
+            Self::Steps { steps } => visit_steps(steps, check),
+            Self::Markdown { .. }
+            | Self::Label { .. }
+            | Self::Api { .. }
+            | Self::Examples { .. } => {}
         }
     }
 }
@@ -320,10 +378,17 @@ fn visit_steps(steps: &[StepLine], check: &mut impl FnMut(&Target)) {
     for step in steps {
         visit_inlines(&step.text, check);
         if let Some(definition) = &step.definition {
-            check(&Target::Anchor {
-                anchor: definition.clone(),
-            });
+            check(definition);
         }
+    }
+}
+
+fn visit_fixtures(items: &[FixtureLine], check: &mut impl FnMut(&Target)) {
+    for item in items {
+        if let Some(target) = &item.target {
+            check(target);
+        }
+        visit_fixtures(&item.children, check);
     }
 }
 

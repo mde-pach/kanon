@@ -1,0 +1,572 @@
+<title>Generated docs, VitePress</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: the same generated site, as VitePress's default theme renders it
+   IDEA VitePress's own chrome: white nav bar with links on the right, grey sidebar, custom blocks
+   PICTURE the site itself, every link working
+   COLOUR VitePress defaults: white, brand indigo #3451b2, grey sidebar; dark theme at night
+   TYPE Inter + JetBrains Mono, VitePress's defaults
+   LAYOUT nav bar, then sidebar | content | outline; sidebar becomes a menu on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1b1f);--alt:light-dark(#f6f6f7,#161618);--soft:light-dark(#f6f6f7,#202127);--t1:light-dark(rgba(60,60,67,1),rgba(255,255,245,.86));--t2:light-dark(rgba(60,60,67,.78),rgba(235,235,245,.6));--t3:light-dark(rgba(60,60,67,.56),rgba(235,235,245,.38));--div:light-dark(#e2e2e3,#2e2e32);--brand:light-dark(#3451b2,#a8b1ff);--brandsoft:light-dark(rgba(100,108,255,.14),rgba(100,108,255,.16));--code:light-dark(rgba(142,150,170,.14),rgba(101,117,133,.16))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--t1);font:16px/1.7 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--brand);text-decoration:underline;text-underline-offset:2px;text-decoration-color:transparent}
+a:hover{text-decoration-color:currentColor}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.875em}
+code{background:var(--code);padding:2px 6px;border-radius:4px;overflow-wrap:anywhere;color:var(--t1)}
+a code{color:var(--brand)}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:9}
+.navbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:var(--bg);border-bottom:1px solid var(--div);height:64px;display:flex;align-items:center;gap:20px;padding:0 max(24px,env(safe-area-inset-right,0px)) 0 max(24px,env(safe-area-inset-left,0px))}
+.title{font-weight:600;font-size:16px;color:var(--t1);display:flex;align-items:center;gap:8px;text-decoration:none;white-space:nowrap}
+.title i{width:24px;height:24px;border-radius:6px;background:var(--brand)}
+.menu{display:none;background:none;border:1px solid var(--div);color:var(--t1);border-radius:6px;font:14px Inter;padding:4px 10px;cursor:pointer}
+.search{position:relative;width:min(220px,30vw)}
+.search input{width:100%;height:40px;border:1px solid transparent;border-radius:8px;background:var(--soft);color:var(--t1);font:14px Inter,sans-serif;padding:0 12px}
+.search input:focus{border-color:var(--brand);outline:0}
+.results{position:absolute;left:0;top:48px;width:min(560px,92vw);max-height:70vh;overflow:auto;background:var(--bg);border:1px solid var(--div);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.1);padding:8px}
+.results .g{font-size:12px;color:var(--t2);font-weight:600;margin:8px 10px 2px}
+.results a{display:block;padding:8px 10px;border-radius:6px;color:var(--t1);text-decoration:none}
+.results a:hover{background:var(--brandsoft)}
+.results small{display:block;color:var(--t2);font-size:13px}
+.tabs{display:flex;align-items:center;gap:0;margin-left:auto;flex-wrap:nowrap;overflow-x:auto}
+.tabs a{color:var(--t1);font-size:14px;font-weight:500;padding:0 12px;line-height:64px;white-space:nowrap;text-decoration:none}
+.tabs a:hover,.tabs a.on{color:var(--brand)}
+.tabs .about{border-left:1px solid var(--div);margin-left:8px;padding-left:16px;line-height:24px}
+.notes-t{font-size:13px;color:var(--t2);display:flex;gap:5px;align-items:center;white-space:nowrap}
+.shell{display:grid;grid-template-columns:272px minmax(0,1fr) 224px;grid-template-areas:"nav main toc" "nav foot toc";min-height:calc(100% - 64px)}
+aside.nav{grid-area:nav;background:var(--alt);padding:24px 24px 60px max(24px,env(safe-area-inset-left,0px));font-size:14px;border-right:1px solid var(--div)}
+aside.nav .h{font-weight:700;color:var(--t1);margin:18px 0 4px}
+aside.nav a{display:block;color:var(--t2);padding:4px 0;text-decoration:none;line-height:1.5}
+aside.nav a:hover{color:var(--t1)}
+aside.nav a.on{color:var(--brand);font-weight:500}
+aside.nav .sub{padding-left:14px;border-left:1px solid var(--div);margin-left:2px}
+main{grid-area:main;padding:32px 48px 20px;max-width:784px;position:relative;width:100%}
+.edit{display:none}
+.crumbs{font-size:13px;color:var(--t2);margin-bottom:8px}
+.crumbs a{color:var(--t2)}
+h1{font-size:32px;font-weight:600;line-height:1.25;letter-spacing:-.02em;margin:0 0 16px}
+h2{font-size:24px;font-weight:600;line-height:1.33;letter-spacing:-.02em;margin:48px 0 16px;padding-top:24px;border-top:1px solid var(--div)}
+h3{font-size:20px;font-weight:600;margin:32px 0 0;letter-spacing:-.01em}
+h1 code,h2 code{font-size:.85em}
+.meta{color:var(--t2);font-size:14px;display:flex;flex-wrap:wrap;gap:6px 14px;margin:-6px 0 16px}
+.lede{font-size:16px}
+p{margin:16px 0}
+.chip{display:inline-block;background:var(--brandsoft);color:var(--brand);border-radius:12px;padding:0 10px;font-size:12px;font-weight:500;line-height:22px;white-space:nowrap;text-decoration:none}
+.list{padding-left:1.25rem;margin:16px 0}
+.list li{margin:8px 0}
+.list .s{color:var(--t2);display:block;font-size:14.5px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:12px;margin:16px 0}
+.card{background:var(--soft);border:1px solid var(--soft);border-radius:12px;padding:16px 20px;color:var(--t1);text-decoration:none}
+.card:hover{border-color:var(--brand)}
+.card b{display:block;font-weight:600}
+.card span{color:var(--t2);font-size:14px}
+.scn h3{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.scn h3 .pl{color:var(--t3);font-size:.8em;text-decoration:none}
+.scn.target h3{color:var(--brand)}
+.steps{list-style:disc;padding-left:1.25rem;margin:12px 0}
+.steps li{margin:6px 0}
+.steps .k{font-weight:600}
+.steps .v{font-weight:600}
+.steps .p{font-family:"JetBrains Mono",monospace;font-size:.875em;color:var(--brand)}
+.steps a{color:var(--t1)}
+.steps a:hover{color:var(--brand)}
+pre{background:var(--soft);padding:14px 20px;overflow-x:auto;font:13.5px/1.6 "JetBrains Mono",monospace;margin:12px 0;border-radius:8px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;font-size:14px;margin:16px 0}
+th,td{border:1px solid var(--div);padding:8px 16px;text-align:left;white-space:nowrap}
+th{background:var(--soft);font-weight:600}
+tr:nth-child(2n) td{background:var(--soft)}
+.sym{border-top:1px solid var(--div);padding:14px 0}
+.sym .sig{font-family:"JetBrains Mono",monospace;font-size:14px;font-weight:500;overflow-wrap:anywhere}
+.sym .src{float:right;font-size:12.5px;color:var(--t2)}
+.sym .by{font-size:14px;color:var(--t2);margin-top:4px}
+.toc{grid-area:toc;padding:32px 24px;font-size:13px}
+.toc .h{font-weight:600;margin-bottom:8px;padding-left:12px}
+.toc a{display:block;color:var(--t2);padding:3px 0 3px 12px;border-left:1px solid var(--div);text-decoration:none}
+.toc a:hover{color:var(--t1)}
+.custom-block{background:var(--brandsoft);border-radius:8px;padding:12px 16px;margin:16px 0;font-size:14px;line-height:1.6}
+.custom-block-title{font-weight:600;margin:0 0 4px;font-size:13px}
+.custom-block p{margin:4px 0}
+body.nonotes .custom-block{display:none}
+.sup{color:var(--t2)}
+.fxl{padding-left:1.25rem;margin:8px 0}
+.fxl li{margin:6px 0}
+.fxl .fxl{margin:4px 0}
+.src-line{margin-top:40px;padding-top:16px;border-top:1px solid var(--div);color:var(--t2);font-size:13px}
+footer{grid-area:foot;display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:0 48px 48px;max-width:784px}
+footer:empty{display:none}
+footer a{border:1px solid var(--div);border-radius:8px;padding:11px 16px;font-weight:500;color:var(--brand);text-decoration:none}
+footer a:hover{border-color:var(--brand)}
+footer a small{display:block;font-size:12px;color:var(--t2);font-weight:500}
+footer .next{text-align:right;grid-column:2}
+.vpfoot{border-top:1px solid var(--div);color:var(--t2);font-size:13px;text-align:center;padding:24px 16px calc(24px + env(safe-area-inset-bottom,0px))}
+@media(max-width:1280px){.shell{grid-template-columns:272px minmax(0,1fr);grid-template-areas:"nav main" "nav foot"}.toc{display:none}}
+@media(max-width:960px){.navbar{gap:12px}.tabs a:not(.about){display:none}.menu{display:block}.shell{display:block}aside.nav{display:none;border-right:0;border-bottom:1px solid var(--div)}body.open aside.nav{display:block}main{padding:24px max(16px,env(safe-area-inset-left,0px))}footer{padding:0 16px 32px}.notes-t span{display:none}}
+</style>
+
+<header class="navbar">
+  <button class="menu" id="menu" type="button">Menu</button>
+  <a class="title" href="#home"><i></i>Lending</a>
+  <div class="search"><input id="q" type="search" placeholder="Search    /" autocomplete="off"><div class="results" id="res" hidden></div></div>
+  <nav class="tabs" id="tabs"></nav>
+  <label class="notes-t"><input type="checkbox" id="notes" checked><span>Mockup notes</span></label>
+</header>
+<div class="shell">
+  <aside class="nav" id="nav"></aside>
+  <main id="main"></main>
+  <footer id="foot"></footer>
+  <div class="toc" id="toc"></div>
+</div>
+<div class="vpfoot">Built by Kanon from a passing run · VitePress</div>
+
+<script>
+{
+const FLAVOR = 'vitepress';
+const PY = FLAVOR === 'mkdocs';
+const V = (py, ts) => (PY ? py : ts);
+const KANON = 'https://mde-pach.github.io/kanon/';
+const PACKAGE = V('https://mde-pach.github.io/kanon-py/', 'https://mde-pach.github.io/kanon-ts/');
+const P = {run: '2 Dec 2026, 14:07', commit: '3f2a91c'};
+
+const ADR = {
+ '0001': {t: 'Loans last 21 days', st: 'Accepted', d: '2026-03-04', ch: 'Chosen option: "21 days", because it matches the reading groups\' three-week cycle.', ctx: 'How long may a member keep a book before it is late?', opts: ['14 days', '21 days', '28 days, renewable']},
+ '0002': {t: 'Late fees are capped at 5.00', st: 'Accepted', d: '2026-05-12', ch: 'Chosen option: "0.20 a day, capped at 5.00", because an uncapped fee kept members from returning lost books.', ctx: 'Members with a book months late never came back: the fee was more than the book.', opts: ['0.20 a day, uncapped', '0.20 a day, capped at 5.00', 'A flat 2.00']},
+ '0003': {t: 'Reservations are first come, first served', st: 'Accepted', d: '2026-06-30', ch: 'Chosen option: "Queue by reservation time", because members found any other order unfair.', ctx: 'Several members reserve the same book: who gets it?', opts: ['Queue by reservation time', 'Members with no loans first']},
+ '0004': {t: 'Members are identified by card number', st: 'Superseded by ADR-0005', d: '2026-01-20', ch: 'Chosen option: "Card number".', ctx: 'Members need an identifier at the desk.', opts: ['Card number', 'Name and birth date'], sup: true},
+ '0005': {t: 'Members are identified by email', st: 'Accepted', d: '2026-10-01', ch: 'Chosen option: "Email", because the website signs members in by email.', ctx: 'The website needs members to sign in; cards are only at the desk.', opts: ['Card number', 'Email']},
+};
+const EP = [
+ {id: 'api', t: 'HTTP API', path: 'src/lending/api', s: 'The JSON API behind the library\'s website and the desk app.', docs: '/docs (OpenAPI)', how: 'These scenarios drive the HTTP API from outside, with the whole system behind it.'},
+ {id: 'cli', t: 'Command line', path: 'src/lending/cli', s: 'The lending command librarians use at the desk.', docs: 'lending --help', how: 'These scenarios run the lending command from outside, with the whole system behind it.'},
+];
+const AREA = [
+ {id: 'loans', t: 'Loans', path: 'src/lending/loans', s: 'Borrowing and returning books, and how long a loan lasts.', reaches: ['members', 'fees'], from: ['api', 'cli', 'reservations']},
+ {id: 'fees', t: 'Fees', path: 'src/lending/fees', s: 'Late fees: how they grow and where they stop.', reaches: [], from: ['api', 'cli', 'loans']},
+ {id: 'reservations', t: 'Reservations', path: 'src/lending/reservations', s: 'Holding a book for a member until it comes back.', reaches: ['loans', 'members'], from: ['api']},
+ {id: 'members', t: 'Members', path: 'src/lending/members', s: 'Who may borrow, and how many books at once.', reaches: [], from: ['api', 'loans', 'reservations']},
+ {id: 'renewals', t: 'Renewals', path: 'src/lending/loans/renewals', parent: 'loans', s: 'Keeping a book longer, once, when no one is waiting for it.', reaches: ['reservations'], from: ['loans', 'api']},
+];
+const README = {
+ lending: `<p>The library's rules, one folder per area. Each area holds its own code and is tested on its own; the entry points put them together.</p>
+<p>A book is always in exactly one place: on the shelf, on loan, or held for a member who reserved it.</p>`,
+ loans: `<p>Borrowing and returning books, and how long a loan lasts. A loan starts when a member borrows a book that is on the shelf, and ends when the book comes back.</p>
+<h2 id="the-life-of-a-loan">The life of a loan</h2>
+<ol><li><b>Borrowed</b>: the loan is due 21 days later.</li><li><b>Renewed</b>, at most once: 21 more days, unless someone reserved the book. See <a href="#area-renewals">Renewals</a>.</li><li><b>Returned</b>: the book goes back on the shelf, or is held for the first <a href="#area-reservations">reservation</a>.</li><li><b>Late</b>: a fee grows each day until the book comes back. See <a href="#area-fees">Fees</a>.</li></ol>
+<h2 id="limits">Limits</h2>
+<ul><li>A member holds at most 5 books at once.</li><li>A book reserved by someone else cannot be renewed.</li></ul>`,
+};
+const S = (k, t, arg) => ({k, t, arg});
+const F = [
+ {id: 'borrow', t: 'Borrowing a book', at: 'loans', lv: 'unit', file: 'borrowing.feature', tags: ['0001'], fx: ['library', 'today'], d: 'A member borrows a book that is on the shelf. The loan lasts 21 days, and a member holds at most 5 books.',
+  sc: [
+   {id: 'b1', t: 'A member borrows a book on the shelf', st: [S('Given', 'a member "Ada"'), S('And', '"Dune" is on the shelf'), S('When', 'Ada borrows "Dune"'), S('Then', 'the loan is due on "2026-12-23"'), S('And', '"Dune" is no longer on the shelf')]},
+   {id: 'b2', t: 'A book on loan cannot be borrowed', st: [S('Given', '"Dune" is on loan to "Grace" until "2026-12-23"'), S('When', 'Ada borrows "Dune"'), S('Then', 'she is told:', 'Dune is on loan until 23 December.\nReserve it to be next.')]},
+   {id: 'b3', t: 'A member holds at most 5 books', st: [S('Given', 'Ada holds <held> books'), S('When', 'she borrows "Dune"'), S('Then', 'the loan is <outcome>')], ex: {h: ['held', 'outcome'], r: [['4', 'granted'], ['5', 'refused']]}},
+  ]},
+ {id: 'return', t: 'Returning a book', at: 'loans', lv: 'unit', file: 'returning.feature', tags: ['0003'], fx: ['library', 'today'], d: 'A returned book goes back on the shelf, or to the first member who reserved it.',
+  sc: [
+   {id: 'r1', t: 'A returned book goes back on the shelf', st: [S('Given', '"Dune" is on loan to "Ada"'), S('When', 'Ada returns "Dune"'), S('Then', '"Dune" is on the shelf')]},
+   {id: 'r2', t: 'A reserved book goes to the first member in the queue', st: [S('Given', '"Dune" is on loan to "Ada"'), S('And', '"Grace" then "Linus" reserved "Dune"'), S('When', 'Ada returns "Dune"'), S('Then', '"Dune" is held for "Grace"')]},
+  ]},
+ {id: 'renew', t: 'Renewing a loan', at: 'renewals', lv: 'unit', file: 'renewing.feature', tags: ['0001'], fx: ['library', 'today'], d: 'A member renews a loan once, for 21 more days, unless someone reserved the book.',
+  sc: [
+   {id: 'n1', t: 'A loan is renewed for 21 more days', st: [S('Given', '"Dune" is on loan to "Ada" until "2026-12-23"'), S('When', 'Ada renews the loan'), S('Then', 'the loan is due on "2027-01-13"')]},
+   {id: 'n2', t: 'A reserved book cannot be renewed', st: [S('Given', '"Dune" is on loan to "Ada"'), S('And', '"Grace" reserved "Dune"'), S('When', 'Ada renews the loan'), S('Then', 'she is told:', 'Dune is reserved by another member.\nIt is due back on 23 December.')]},
+  ]},
+ {id: 'fees', t: 'Late fees', at: 'fees', lv: 'unit', file: 'late-fees.feature', tags: ['0002'], fx: ['today'], d: 'A loan returned late costs 0.20 a day, never more than 5.00.',
+  sc: [
+   {id: 'f1', t: 'The fee grows with each day late', st: [S('Given', 'a loan due on "2026-12-01"'), S('When', 'it is returned <days> days late'), S('Then', 'the fee is <fee>')], ex: {h: ['days', 'fee'], r: [['1', '0.20'], ['10', '2.00'], ['40', '5.00']]}},
+   {id: 'f2', t: 'No fee for a loan returned on time', st: [S('Given', 'a loan due on "2026-12-01"'), S('When', 'it is returned on "2026-12-01"'), S('Then', 'the fee is "0.00"')]},
+  ]},
+ {id: 'reserve', t: 'Reserving a book', at: 'reservations', lv: 'unit', file: 'reserving.feature', tags: ['0003'], fx: ['library'], d: 'A member reserves a book on loan, and joins the queue for it.',
+  sc: [{id: 'v1', t: 'Reservations queue in order', st: [S('Given', '"Dune" is on loan'), S('When', '"Grace" then "Linus" reserve "Dune"'), S('Then', 'the queue for "Dune" is "Grace, Linus"')]}]},
+ {id: 'members', t: 'Signing in', at: 'members', lv: 'unit', file: 'signing-in.feature', tags: ['0005'], fx: ['library'], d: 'A member is known by their email address.',
+  sc: [{id: 'm1', t: 'A member signs in with their email', st: [S('Given', 'a member "ada@example.org"'), S('When', 'they sign in as "ADA@example.org"'), S('Then', 'they are signed in')]}]},
+ {id: 'api-loans', t: 'Loans over HTTP', at: 'api', lv: 'integration', file: 'loans.feature', tags: ['0001'], fx: ['client'], d: 'POST /loans lends a book; a book already on loan answers 409.',
+  sc: [
+   {id: 'a1', t: 'POST /loans returns the new loan', st: [S('Given', 'a member "ada@example.org"'), S('And', '"Dune" is on the shelf'), S('When', 'the client posts to "/loans":', '{"member": "ada@example.org", "book": "dune"}'), S('Then', 'the response is 201 with:', '{"book": "dune", "due": "2026-12-23"}')]},
+   {id: 'a2', t: 'A book on loan answers 409', st: [S('Given', '"Dune" is on loan'), S('When', 'the client posts to "/loans":', '{"member": "ada@example.org", "book": "dune"}'), S('Then', 'the response is 409')]},
+  ]},
+ {id: 'cli-return', t: 'Returning at the desk', at: 'cli', lv: 'integration', file: 'desk.feature', tags: ['0002'], fx: ['desk'], d: 'The librarian scans a returned book; the desk shows any fee due.',
+  sc: [{id: 'c1', t: 'A late return shows its fee', st: [S('Given', '"Dune" was due on "2026-11-20"'), S('When', 'I run "lending return dune"'), S('Then', 'the output is:', 'Dune returned by Ada, 12 days late.\nFee due: 2.40')]}]},
+];
+// Fixtures, as each runner reports them. Doc comments start with what the fixture provides.
+const FIX = V({
+ library: {doc: 'An empty library: no books, no members. The steps add what each scenario needs.', life: 'per scenario', scope: 'function', src: 'conftest.py:14', uses: ['database', 'today']},
+ today: {doc: 'The day the scenario runs: 2 December 2026. Due dates and fees never depend on the clock.', life: 'per scenario', scope: 'function', src: 'conftest.py:6', uses: []},
+ database: {doc: 'A SQLite database with the schema applied. It is created once per run and emptied after each scenario.', life: 'per run', scope: 'session', src: 'conftest.py:22', uses: ['tmp_path_factory']},
+ client: {doc: 'An HTTP client that calls the app in memory. It talks to the same test database as the library.', life: 'per scenario', scope: 'function', src: 'src/lending/api/__tests__/conftest.py:9', uses: ['library'], with: 'Starlette\'s TestClient'},
+ desk: {doc: 'The lending command, run as a librarian would. It runs in a temporary folder, on the test database.', life: 'per scenario', scope: 'function', src: 'src/lending/cli/__tests__/conftest.py:7', uses: ['library', 'today', 'tmp_path']},
+ tmp_path: {lib: 'pytest', doc: 'A temporary folder for the scenario.', url: 'https://docs.pytest.org/en/stable/reference/fixtures.html'},
+ tmp_path_factory: {lib: 'pytest', doc: 'Temporary folders shared by the whole run.', url: 'https://docs.pytest.org/en/stable/reference/fixtures.html'},
+}, {
+ library: {doc: 'An empty library: no books, no members. The steps add what each scenario needs.', life: 'per scenario', scope: 'test', src: 'fixtures.ts:14', uses: ['database', 'today']},
+ today: {doc: 'The day the scenario runs: 2 December 2026. Due dates and fees never depend on the clock.', life: 'per scenario', scope: 'test', src: 'fixtures.ts:6', uses: []},
+ database: {doc: 'A SQLite database in memory with the schema applied. It is created once per worker and emptied after each scenario.', life: 'per worker', scope: 'worker', src: 'fixtures.ts:22', uses: [], with: 'better-sqlite3'},
+ client: {doc: 'An HTTP client that calls the app in memory. It talks to the same test database as the library.', life: 'per scenario', scope: 'test', src: 'src/lending/api/__tests__/fixtures.ts:9', uses: ['library'], with: 'supertest'},
+ desk: {doc: 'The lending command, run as a librarian would. It runs in a temporary folder, on the test database.', life: 'per scenario', scope: 'test', src: 'src/lending/cli/__tests__/fixtures.ts:7', uses: ['library', 'today', 'tmpDir']},
+ tmpDir: {doc: 'A temporary folder for the scenario, removed after it.', life: 'per scenario', scope: 'test', src: 'fixtures.ts:30', uses: [], with: 'node:fs mkdtemp'},
+});
+const API = {
+ loans: [
+  {sig: V('borrow(member: Member, book: Book, today: date) -> Loan', 'borrow(member: Member, book: Book, today: Date): Loan'), s: 'Lend a book to a member, if it is on the shelf and they may borrow.', src: V('borrowing.py:18', 'borrowing.ts:18'), by: ['b1', 'b2', 'b3', 'a1', 'a2']},
+  {sig: V('return_book(loan: Loan, today: date) -> Book', 'returnBook(loan: Loan, today: Date): Book'), s: 'End a loan: the book goes back on the shelf, or to the next reservation.', src: V('returning.py:9', 'returning.ts:9'), by: ['r1', 'r2', 'c1']},
+  {sig: 'class Loan', s: 'A book lent to a member, with the day it is due.', src: V('model.py:6', 'model.ts:6'), by: ['b1', 'r1', 'a1']},
+  {sig: V('LOAN_DAYS = 21', 'const LOAN_DAYS = 21'), s: 'How many days a loan lasts.', src: V('model.py:3', 'model.ts:3'), by: ['b1']},
+ ],
+ renewals: [{sig: V('renew(loan: Loan, today: date) -> Loan', 'renew(loan: Loan, today: Date): Loan'), s: 'Extend a loan by 21 days, once, if the book is not reserved.', src: V('renewing.py:12', 'renewing.ts:12'), by: ['n1', 'n2']}],
+ fees: [{sig: V('late_fee(due: date, returned: date) -> Decimal', 'lateFee(due: Date, returned: Date): number'), s: 'The fee for a loan returned on a given day.', src: V('late.py:7', 'late.ts:7'), by: ['f1', 'f2', 'c1']}],
+ reservations: [{sig: V('reserve(member: Member, book: Book) -> Reservation', 'reserve(member: Member, book: Book): Reservation'), s: 'Put a member in the queue for a book on loan.', src: V('queue.py:11', 'queue.ts:11'), by: ['v1', 'r2']}],
+ members: [{sig: V('sign_in(email: str) -> Member', 'signIn(email: string): Member'), s: 'The member with this email, matched without case.', src: V('accounts.py:15', 'accounts.ts:15'), by: ['m1', 'a1']}],
+ api: [{sig: 'POST /loans', s: 'Lend a book; the OpenAPI page has the schema.', src: V('routes.py:22', 'routes.ts:22'), by: ['a1', 'a2']}],
+ cli: [{sig: 'lending return BARCODE', s: 'Return a book and print any fee due.', src: V('main.py:30', 'main.ts:30'), by: ['c1']}],
+};
+const STEPFILE = V('__tests__/unit/steps.py', '__tests__/unit/loans.steps.ts');
+const STEPS = [
+ {k: 'Given', e: 'a member {string}', line: 12, fx: ['library'], doc: 'Adds a member who may borrow.'},
+ {k: 'Given', e: '{string} is on the shelf', line: 20, fx: ['library'], doc: null},
+ {k: 'When', e: '{word} borrows {string}', line: 31, fx: ['library', 'today'], doc: null},
+ {k: 'Then', e: 'the loan is due on {string}', line: 44, fx: ['library'], doc: null},
+];
+const TAGS = {'@desk': ['cli-return'], '@slow': ['api-loans']};
+const GUIDES = [{id: 'start', t: 'Getting started', s: 'Run the service and its scenarios on your machine.'}, {id: 'deploy', t: 'Deploying', s: 'Ship a new version to the library\'s server.'}];
+
+const featById = Object.fromEntries(F.map(f => [f.id, f]));
+const scById = {}; F.forEach(f => f.sc.forEach(s => { scById[s.id] = {...s, f}; }));
+const areaOf = id => EP.find(e => e.id === id) || AREA.find(a => a.id === id);
+const featuresOf = id => F.filter(f => f.at === id);
+const childrenOf = id => AREA.filter(a => a.parent === id);
+const topAreas = () => AREA.filter(a => !a.parent);
+const scenariosTagged = n => F.flatMap(f => (f.tags.includes(n) ? f.sc.map(s => ({s, f})) : []));
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const firstSentence = t => (t.match(/^.*?[.!?](\s|$)/) || [t])[0].trim();
+const note = h => V(`<div class="admonition note"><p class="admonition-title">Mockup note</p><p>${h}</p></div>`, `<div class="custom-block tip"><p class="custom-block-title">MOCKUP NOTE</p><p>${h}</p></div>`);
+const adrLink = n => `<a class="chip" href="#decision-${n}" title="${esc(ADR[n].t)}">ADR-${n}</a>`;
+let pendingScroll = null, pendingFoot = '';
+
+function stepText(t) {
+  return esc(t).replace(/&quot;(.*?)&quot;/g, '<span class="v">$1</span>').replace(/&lt;(\w+)&gt;/g, '<span class="p">&lt;$1&gt;</span>');
+}
+function steps(st) {
+  return `<ul class="steps">${st.map(x => `<li><span class="k">${x.k}</span> <a href="#steps-loans" title="Step definition">${stepText(x.t)}</a>${x.arg ? `<pre>${esc(x.arg)}</pre>` : ''}</li>`).join('')}</ul>`;
+}
+function scenario(s, f) {
+  const ex = s.ex ? `<div class="tbl"><table><thead><tr>${s.ex.h.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${s.ex.r.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
+  return `<div class="scn" id="s-${s.id}"><h3>${esc(s.t)} <a class="pl" href="#feature-${f.id}" data-s="${s.id}" title="Link to this scenario">#</a></h3>${steps(s.st)}${ex}</div>`;
+}
+function reachLine(x) {
+  const r = (x.reaches || []).map(id => `<a href="#code-${id}">${areaOf(id).t}</a>`).join(', ');
+  const fr = (x.from || []).map(id => `<a href="#code-${id}">${areaOf(id).t}</a>`).join(', ');
+  return `<div class="meta"><code>${x.path}/</code>${r ? `<span>reaches ${r}</span>` : ''}${fr ? `<span>reached from ${fr}</span>` : ''}${x.docs ? `<span>interface: <code>${esc(x.docs)}</code></span>` : ''}</div>`;
+}
+function featureList(list) {
+  return `<ul class="list">${list.map(f => `<li><b><a href="#feature-${f.id}">${esc(f.t)}</a></b><span class="s">${esc(firstSentence(f.d))}</span></li>`).join('')}</ul>`;
+}
+// "How it's tested": a fixed sentence for the level, then each fixture's first sentence, as written.
+function fixtureItems(names) {
+  return `<ul class="fxl">${names.map(n => {
+    const x = FIX[n];
+    if (x.lib) return `<li><a href="${x.url}"><code>${n}</code></a> <span class="sup">(${x.lib})</span>: ${esc(x.doc)}</li>`;
+    return `<li><a href="#fixture-${n}"><code>${n}</code></a>: ${esc(firstSentence(x.doc))}${x.uses.length ? fixtureItems(x.uses) : ''}</li>`;
+  }).join('')}</ul>`;
+}
+function howTested(owner, names) {
+  const sentence = EP.includes(owner) ? owner.how : `These scenarios run the ${owner.t} code on its own; code from other folders is replaced.`;
+  return `<h2 id="how-it-s-tested">How it's tested</h2><p>${esc(sentence)} They start from:</p>${fixtureItems(names)}`;
+}
+function foot(src) {
+  return `<aside class="src-line">Generated from the passing run of ${P.run}, commit <code>${P.commit}</code>${src ? ` · source <code>${esc(src)}</code>` : ''}</aside>`;
+}
+function pn(list, item, kind) {
+  const i = list.indexOf(item), p = list[i - 1], n = list[i + 1];
+  pendingFoot = `${p ? `<a class="prev" href="#${kind}-${p.id}"><small>Previous${V('', ' page')}</small>${esc(p.t)}</a>` : '<span></span>'}${n ? `<a class="next" href="#${kind}-${n.id}"><small>Next${V('', ' page')}</small>${esc(n.t)}</a>` : ''}`;
+  return '';
+}
+const sectionOf = a => (EP.includes(a) ? 'does' : 'built');
+const sectionCrumb = a => (EP.includes(a) ? '<a href="#does">What it does</a>' : '<a href="#built">How it\'s built</a>');
+const fixtureUsers = n => F.filter(f => f.fx.includes(n));
+const fixtureParents = n => Object.keys(FIX).filter(k => (FIX[k].uses || []).includes(n));
+
+const pages = {
+ home() {
+  return {tab: 'home', html: `
+  <h1>Lending</h1>
+  <p class="lede">Lends a library's books to its members: borrowing, returns, reservations and late fees, at the desk and on the website.</p>
+  <p>Members borrow up to five books for three weeks. Librarians run the desk with the <code>lending</code> command; the website uses the HTTP API. This repository holds both, and the rules they share.</p>
+  <h2 id="what-it-does">What it does</h2>
+  ${note('Home is the README as written. Everything from here down is generated: the entry points, then the areas, each with the first sentence of its README.')}
+  <div class="cards">${EP.map(e => `<a class="card" href="#area-${e.id}"><b>${e.t}</b><span>${esc(e.s)}</span></a>`).join('')}</div>
+  <h2 id="how-it-s-built">How it's built</h2>
+  <div class="cards">${topAreas().map(a => `<a class="card" href="#area-${a.id}"><b>${a.t}</b><span>${esc(a.s)}</span></a>`).join('')}</div>
+  <h2 id="explore">Explore</h2>
+  <ul class="list">
+   <li><b><a href="#does">What it does</a></b><span class="s">Each entry point and its features, as scenarios that passed in the last run.</span></li>
+   <li><b><a href="#built">How it's built</a></b><span class="s">The areas the system is made of, each with its own features.</span></li>
+   <li><b><a href="#code">Code reference</a></b><span class="s">Each folder's API, its steps and the fixtures its scenarios start from.</span></li>
+   <li><b><a href="#decisions">Decisions</a></b><span class="s">Why it works this way, each decision with the scenarios that show it.</span></li>
+  </ul>
+  ${foot('README.md')}`};
+ },
+ does() {
+  return {tab: 'does', html: `
+  <div class="crumbs">What it does</div>
+  <h1>What it does</h1>
+  <p class="lede">What the system offers the people and programs that use it, entry point by entry point. Every scenario here drives it from outside, as they would.</p>
+  ${note('The outside view: one entry per declared entry point, with its features. The inside view, the parts the system is made of, is "How it\'s built". Both names are working titles; arc42 calls these the context and the building blocks, C4 the containers and the components.')}
+  ${EP.map(e => `<h2 id="${e.id}"><a href="#area-${e.id}">${e.t}</a></h2><div class="meta"><span>interface: <code>${esc(e.docs)}</code></span></div><p>${esc(e.s)}</p>${featureList(featuresOf(e.id))}`).join('')}
+  <h2 id="other-views">Other views</h2><p><a href="#tags">The same scenarios by tag</a></p>
+  ${foot()}`};
+ },
+ built() {
+  return {tab: 'built', html: `
+  <div class="crumbs">How it's built</div>
+  <h1>How it's built</h1>
+  ${README.lending}
+  ${note('This text is <code>src/lending/README.md</code>. That folder holds no code, only the areas, so its README introduces them here. Each area is a folder with its own code and its own scenarios.')}
+  ${topAreas().map(a => `<h2 id="${a.id}"><a href="#area-${a.id}">${a.t}</a></h2><div class="meta"><code>${a.path}/</code>${a.reaches.length ? `<span>uses ${a.reaches.map(id => areaOf(id).t).join(', ')}</span>` : ''}</div><p>${esc(a.s)}</p>${featureList(featuresOf(a.id))}${childrenOf(a.id).map(c => `<p class="sup">Sub-area: <a href="#area-${c.id}">${c.t}</a>, ${esc(c.s.charAt(0).toLowerCase() + c.s.slice(1))}</p>`).join('')}`).join('')}
+  ${foot('src/lending/README.md')}`};
+ },
+ area(id) {
+  const a = areaOf(id), fs = featuresOf(id), kids = childrenOf(id), parent = a.parent ? areaOf(a.parent) : null;
+  const fx = [...new Set(fs.flatMap(f => f.fx))];
+  return {tab: sectionOf(a), html: `
+  <div class="crumbs">${sectionCrumb(a)}${parent ? ` › <a href="#area-${parent.id}">${parent.t}</a>` : ''}</div>
+  <h1>${a.t}</h1>
+  ${reachLine(a)}
+  ${README[id] ? README[id] + note(`The text above is <code>${a.path}/README.md</code> as written: its first heading is the page title, its first sentence is the summary wherever ${a.t} is listed, and its body opens the page.`) : `<p class="lede">${esc(a.s)}</p>`}
+  ${kids.length ? `<h2 id="sub-areas">Sub-areas</h2><ul class="list">${kids.map(c => `<li><b><a href="#area-${c.id}">${c.t}</a></b><span class="s">${esc(c.s)}</span></li>`).join('')}</ul>` : ''}
+  <h2 id="features">Features</h2>
+  ${featureList(fs)}
+  ${fx.length ? howTested(a, fx) : ''}
+  <h2 id="rules-and-decisions">Rules and decisions</h2>
+  <ul class="list">${[...new Set(fs.flatMap(f => f.tags))].map(n => `<li><b><a href="#decision-${n}">ADR-${n} ${esc(ADR[n].t)}</a></b><span class="s">${esc(ADR[n].ch)}</span></li>`).join('')}</ul>
+  <p><a href="#code-${id}">${a.t} in the code reference →</a></p>
+  ${foot(a.path + '/README.md')}`};
+ },
+ feature(id) {
+  const f = featById[id], a = areaOf(f.at);
+  return {tab: sectionOf(a), html: `
+  <div class="crumbs">${sectionCrumb(a)} › <a href="#area-${a.id}">${a.t}</a></div>
+  <h1>${esc(f.t)}</h1>
+  <div class="meta"><code>${a.path}/__tests__/${f.lv}/${f.file}</code>${f.tags.map(adrLink).join(' ')}</div>
+  <h2 id="rules">Rules</h2>
+  <p class="lede">${esc(f.d)}</p>
+  ${note('Rules first, then the scenarios that show them. The list reads as the acceptance criteria; each links to its steps.')}
+  <ul class="list">${f.sc.map(s => `<li><a href="#feature-${f.id}" data-s="${s.id}">${esc(s.t)}</a></li>`).join('')}</ul>
+  ${howTested(a, f.fx)}
+  ${note('The first sentence is fixed text for the kind of scenario: Kanon knows whether they run one area on its own or the whole system from an entry point. The list is each fixture the steps use, with the first sentence of its doc comment as written, and what it is built from nested beneath. Every name opens the fixture\'s own page.')}
+  <h2 id="scenarios">Scenarios</h2>
+  ${f.sc.map(s => scenario(s, f)).join('')}
+  ${f.tags.map(n => `<p class="sup">Why: <a href="#decision-${n}">ADR-${n} ${esc(ADR[n].t)}</a></p>`).join('')}
+  ${pn(F, f, 'feature')}
+  ${foot(a.path + '/__tests__/' + f.lv + '/' + f.file)}`};
+ },
+ code() {
+  return {tab: 'code', html: `
+  <div class="crumbs">Code reference</div>
+  <h1>Code reference</h1>
+  <p class="lede">Each folder of <code>src/lending</code>: its API, the folders it calls, and the scenarios that run it.</p>
+  <h2 id="folders">Folders</h2>
+  <ul class="list">${[...EP, ...AREA].map(x => `<li><b><a href="#code-${x.id}"><code>${x.path}/</code></a></b> ${x.t}<span class="s">${esc(x.s)}</span></li>`).join('')}</ul>
+  <h2 id="fixtures">Fixtures</h2>
+  <ul class="list">${Object.entries(FIX).filter(([, x]) => !x.lib).map(([n, x]) => `<li><b><a href="#fixture-${n}"><code>${n}</code></a></b><span class="s">${esc(firstSentence(x.doc))}</span></li>`).join('')}</ul>
+  ${foot()}`};
+ },
+ codeFolder(id) {
+  const x = areaOf(id), api = API[id] || [];
+  return {tab: 'code', html: `
+  <div class="crumbs"><a href="#code">Code reference</a> › <code>${x.path}/</code></div>
+  <h1>${x.t}</h1>
+  ${reachLine(x)}
+  <p>${esc(x.s)} What it does is on <a href="#area-${id}">${x.t}</a>.</p>
+  <h2 id="api">API</h2>
+  ${note(`Rendered by ${V('mkdocstrings', 'TypeDoc')}. Each item also lists the scenarios that ran it in the last run.`)}
+  ${api.map(a => `<div class="sym"><span class="src mono">${a.src}</span><div class="sig">${esc(a.sig)}</div><div>${esc(a.s)}</div><div class="by">Run by: ${a.by.map(i => `<a href="#feature-${scById[i].f.id}" data-s="${i}">${esc(scById[i].t)}</a>`).join(' · ')}</div></div>`).join('')}
+  ${id === 'loans' ? `<h2 id="steps">Steps</h2><p><a href="#steps-loans">The step definitions of src/lending/loans</a></p>` : ''}
+  ${foot(x.path + V('/__init__.py', '/index.ts'))}`};
+ },
+ steps() {
+  return {tab: 'code', html: `
+  <div class="crumbs"><a href="#code">Code reference</a> › <a href="#code-loans"><code>src/lending/loans/</code></a></div>
+  <h1>Steps</h1>
+  <p class="lede">The step definitions the scenarios of <a href="#area-loans">Loans</a> use.</p>
+  ${STEPS.map(s => `<div class="sym"><span class="src mono">${STEPFILE}:${s.line}</span><div class="sig"><b>${s.k}</b> ${esc(s.e)}</div>${s.doc ? `<div>${esc(s.doc)}</div>` : ''}<div class="by">fixtures: ${s.fx.map(n => `<a href="#fixture-${n}">${n}</a>`).join(', ')}</div></div>`).join('')}
+  ${foot('src/lending/loans/' + STEPFILE)}`};
+ },
+ fixture(n) {
+  const x = FIX[n], users = fixtureUsers(n), parents = fixtureParents(n);
+  return {tab: 'code', html: `
+  <div class="crumbs"><a href="#code">Code reference</a> › Fixtures</div>
+  <h1><code>${n}</code></h1>
+  <div class="meta"><span>fixture</span><code>${x.src}</code><span>lives ${x.life} (${V('pytest', 'vitest')} scope <code>${x.scope}</code>)</span></div>
+  <p class="lede">${esc(x.doc)}</p>
+  ${note('The technical page a "How it\'s tested" list links to: the whole doc comment, how long the fixture lives, where it is defined, what it is built from, and everything that uses it.')}
+  <h2 id="built-from">Built from</h2>
+  ${x.uses.length ? fixtureItems(x.uses) : '<p class="sup">No other fixture.</p>'}
+  ${x.with ? `<p>Built with ${esc(x.with)}.</p>` : ''}
+  <h2 id="used-by">Used by</h2>
+  <ul class="list">
+   ${users.map(f => `<li><b><a href="#feature-${f.id}">${esc(f.t)}</a></b><span class="s">${areaOf(f.at).t}</span></li>`).join('')}
+   ${parents.map(p => `<li><b><a href="#fixture-${p}"><code>${p}</code></a></b><span class="s">a fixture built on it</span></li>`).join('')}
+   ${STEPS.filter(s => s.fx.includes(n)).map(s => `<li><b><a href="#steps-loans">${s.k} ${esc(s.e)}</a></b><span class="s">step, ${STEPFILE}:${s.line}</span></li>`).join('')}
+  </ul>
+  ${foot(x.src.split(':')[0])}`};
+ },
+ decisions() {
+  return {tab: 'decisions', html: `
+  <div class="crumbs">Decisions</div>
+  <h1>Decisions</h1>
+  <p class="lede">Why the system works the way it does. A record is never edited; a newer one replaces it.</p>
+  <h2 id="records">Records</h2>
+  <ul class="list">${Object.entries(ADR).map(([n, a]) => `<li class="${a.sup ? 'sup' : ''}"><b><a href="#decision-${n}">${n} ${esc(a.t)}</a></b><span class="s">${a.st} · ${a.d} · ${scenariosTagged(n).length} scenarios</span><span class="s">${esc(a.ch)}</span></li>`).join('')}</ul>
+  ${foot()}`};
+ },
+ decision(n) {
+  const a = ADR[n], tagged = scenariosTagged(n);
+  return {tab: 'decisions', html: `
+  <div class="crumbs"><a href="#decisions">Decisions</a></div>
+  <h1>${n} ${esc(a.t)}</h1>
+  <div class="meta"><span class="chip">${a.st}</span><span>${a.d}</span></div>
+  <h2 id="context">Context and problem</h2><p>${esc(a.ctx)}</p>
+  <h2 id="options">Considered options</h2><ul>${a.opts.map(o => `<li>${esc(o)}</li>`).join('')}</ul>
+  <h2 id="outcome">Decision outcome</h2><p>${esc(a.ch)}</p>
+  <h2 id="shown-by">Shown by</h2>
+  ${tagged.length ? `<ul class="list">${[...new Set(tagged.map(x => x.f))].map(f => `<li><b><a href="#feature-${f.id}">${esc(f.t)}</a></b>${f.sc.map(s => `<span class="s"><a href="#feature-${f.id}" data-s="${s.id}">${esc(s.t)}</a></span>`).join('')}</li>`).join('')}</ul>` : '<p class="sup">No scenario: this record was replaced.</p>'}
+  ${foot('docs/decisions/' + n + '.md')}`};
+ },
+ tags() {
+  return {tab: 'does', html: `
+  <div class="crumbs"><a href="#does">What it does</a></div>
+  <h1>By tag</h1>
+  <p class="lede">The same scenarios, grouped by the tags the project gives them.</p>
+  <h2 id="tags">Tags</h2>
+  <ul class="list">${Object.entries(TAGS).map(([t, ids]) => `<li><b>${t}</b>${ids.map(id => `<span class="s"><a href="#feature-${id}">${esc(featById[id].t)}</a></span>`).join('')}</li>`).join('')}${Object.keys(ADR).filter(n => scenariosTagged(n).length).map(n => `<li><b><a href="#decision-${n}">@adr-${n}</a></b> ${esc(ADR[n].t)}<span class="s">${scenariosTagged(n).length} scenarios</span></li>`).join('')}</ul>
+  ${foot()}`};
+ },
+ guide(id) {
+  const g = GUIDES.find(x => x.id === id);
+  return {tab: 'guides', html: `
+  <div class="crumbs">Guides</div>
+  <h1>${esc(g.t)}</h1>
+  <p class="lede">${esc(g.s)}</p>
+  ${note('Hand-written documents, included as written.')}
+  <pre>${V('uv sync\npytest              # runs every scenario\nkanon check', 'bun install\nbunx vitest run     # runs every scenario\nbunx kanon check')}</pre>
+  ${foot('docs/guides/' + id + '.md')}`};
+ },
+ about() {
+  return {tab: 'about', html: `
+  <div class="crumbs">About these docs</div>
+  <h1>About these docs</h1>
+  <p class="lede">This site is generated by <a href="${KANON}">Kanon</a> from the project's code, its scenarios and its decision records, after a run in which every scenario passed. It cannot describe behaviour the code does not have.</p>
+  ${note('The same page on every site Kanon generates: for a reader who wonders what this documentation is, where its pages come from, and how far to trust them.')}
+  <h2 id="how-to-read-it">How to read it</h2>
+  <ul class="list">
+   <li><b>What it does</b><span class="s">The system seen from outside: each entry point, and what it lets people and programs do.</span></li>
+   <li><b>How it's built</b><span class="s">The system seen from inside: the areas it is made of, each tested on its own.</span></li>
+   <li><b>Features and scenarios</b><span class="s">Each feature states its rules, then shows them with scenarios: concrete examples, run as tests.</span></li>
+   <li><b>Code reference</b><span class="s">Each folder's API, its steps and its fixtures, for people working on the code.</span></li>
+   <li><b>Decisions</b><span class="s">Why the system works this way, each decision with the scenarios that show it.</span></li>
+  </ul>
+  <h2 id="where-each-part-comes-from">Where each part comes from</h2>
+  <ul class="list">
+   <li><b>Home and area introductions</b><span class="s">The project's README files, as written.</span></li>
+   <li><b>Features and scenarios</b><span class="s"><code>.feature</code> files beside the code, run by ${V('pytest', 'vitest')}.</span></li>
+   <li><b>How it's tested</b><span class="s">The doc comments of the fixtures the scenarios use.</span></li>
+   <li><b>Code reference</b><span class="s">The code's doc comments, rendered by ${V('mkdocstrings', 'TypeDoc')}.</span></li>
+   <li><b>Decisions</b><span class="s">Records in <code>docs/decisions/</code>, linked to scenarios by <code>@adr-</code> tags.</span></li>
+  </ul>
+  <h2 id="this-version">This version</h2>
+  <p>Generated from the passing run of ${P.run}, at commit <code>${P.commit}</code>.</p>
+  <h2 id="learn-more">Learn more</h2>
+  <p><a href="${KANON}">What Kanon is and why</a> · <a href="${PACKAGE}">Kanon for ${V('Python', 'TypeScript')}</a></p>
+  ${foot()}`};
+ },
+};
+
+function navFor(tab, route) {
+  const L = (href, t, cls = '') => `<a href="#${href}" class="${cls}${route === href ? ' on' : ''}">${t}</a>`;
+  const feats = id => `<div class="sub">${featuresOf(id).map(f => L('feature-' + f.id, esc(f.t))).join('')}</div>`;
+  if (tab === 'does') return `${L('does', 'Overview')}<div class="h">Entry points</div>${EP.map(e => L('area-' + e.id, e.t) + feats(e.id)).join('')}<div class="h">Other views</div>${L('tags', 'By tag')}`;
+  if (tab === 'built') return `${L('built', 'Overview')}<div class="h">Areas</div>${topAreas().map(a => L('area-' + a.id, a.t) + `<div class="sub">${featuresOf(a.id).map(f => L('feature-' + f.id, esc(f.t))).join('')}${childrenOf(a.id).map(c => L('area-' + c.id, c.t) + feats(c.id)).join('')}</div>`).join('')}`;
+  if (tab === 'code') return `${L('code', 'Overview')}<div class="h">src/lending</div>${[...EP, ...AREA].map(x => L('code-' + x.id, x.t) + (x.id === 'loans' ? `<div class="sub">${L('steps-loans', 'Steps')}</div>` : '')).join('')}<div class="h">Fixtures</div>${Object.keys(FIX).filter(n => !FIX[n].lib).map(n => L('fixture-' + n, `<code>${n}</code>`)).join('')}`;
+  if (tab === 'decisions') return `${L('decisions', 'Decisions')}`;
+  if (tab === 'guides') return `<div class="h">Get started</div>${L('guide-start', 'Getting started')}<div class="h">Guides</div>${L('guide-deploy', 'Deploying')}`;
+  if (tab === 'about') return `${L('about', 'About these docs')}`;
+  return `${L('home', 'Home')}<div class="h">Sections</div>${L('does', 'What it does')}${L('built', 'How it\'s built')}${L('code', 'Code reference')}${L('decisions', 'Decisions')}`;
+}
+const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+function route() {
+  const r = (location.hash || '#home').slice(1) || 'home';
+  const dash = r.indexOf('-'), kind = dash < 0 ? r : r.slice(0, dash), id = dash < 0 ? '' : r.slice(dash + 1);
+  let page;
+  if (r === 'does') page = pages.does();
+  else if (r === 'built') page = pages.built();
+  else if (kind === 'area' && areaOf(id)) page = pages.area(id);
+  else if (kind === 'feature' && featById[id]) page = pages.feature(id);
+  else if (r === 'code') page = pages.code();
+  else if (kind === 'code' && areaOf(id)) page = pages.codeFolder(id);
+  else if (r === 'steps-loans') page = pages.steps();
+  else if (kind === 'fixture' && FIX[id]) page = pages.fixture(id);
+  else if (r === 'decisions') page = pages.decisions();
+  else if (kind === 'decision' && ADR[id]) page = pages.decision(id);
+  else if (r === 'tags') page = pages.tags();
+  else if (kind === 'guide' && GUIDES.find(g => g.id === id)) page = pages.guide(id);
+  else if (r === 'about') page = pages.about();
+  else page = pages.home();
+  const main = document.getElementById('main');
+  main.innerHTML = `<a class="edit" href="#${r}" title="Edit this page">✎</a>` + page.html;
+  document.getElementById('foot').innerHTML = pendingFoot; pendingFoot = '';
+  document.getElementById('nav').innerHTML = navFor(page.tab, r);
+  const tabs = [['home', 'Home', 'home'], ['guide-start', 'Guides', 'guides'], ['does', 'What it does', 'does'], ['built', 'How it\'s built', 'built'], ['code', 'Code reference', 'code'], ['decisions', 'Decisions', 'decisions']];
+  document.getElementById('tabs').innerHTML = tabs.map(([h, t, k]) => `<a href="#${h}" class="${page.tab === k ? 'on' : ''}">${t}</a>`).join('') + `<a href="#about" class="about${page.tab === 'about' ? ' on' : ''}" title="What this documentation is and how it is built">ⓘ About these docs</a>`;
+  main.querySelectorAll('h2,h3').forEach(h => { if (!h.id) h.id = slug(h.textContent); });
+  const heads = [...main.querySelectorAll('h2')];
+  document.getElementById('toc').innerHTML = heads.length ? `<div class="h">${V('Table of contents', 'On this page')}</div>${heads.map(h => `<a href="#${r}" data-h="${h.id}">${esc(h.textContent)}</a>`).join('')}` : '';
+  document.body.classList.remove('open');
+  if (pendingScroll) {
+    const el = document.getElementById('s-' + pendingScroll);
+    if (el) { el.scrollIntoView({block: 'start'}); el.classList.add('target'); }
+    pendingScroll = null;
+  } else window.scrollTo(0, 0);
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('a');
+  if (!a) return;
+  if (a.dataset.s) { pendingScroll = a.dataset.s; if (location.hash === a.getAttribute('href')) { e.preventDefault(); route(); } }
+  if (a.dataset.h) { e.preventDefault(); const t = document.getElementById(a.dataset.h); if (t) t.scrollIntoView({block: 'start'}); }
+  if (!a.closest('.search')) document.getElementById('res').hidden = true;
+});
+window.addEventListener('hashchange', route);
+document.getElementById('notes').addEventListener('change', e => document.body.classList.toggle('nonotes', !e.target.checked));
+document.getElementById('menu').addEventListener('click', () => document.body.classList.toggle('open'));
+
+const INDEX = [
+ ...F.map(f => ({g: 'Features', t: f.t, s: f.d, h: 'feature-' + f.id})),
+ ...F.flatMap(f => f.sc.map(s => ({g: 'Scenarios', t: s.t, s: f.t, h: 'feature-' + f.id, sc: s.id, body: s.st.map(x => x.t).join(' ')}))),
+ ...[...EP, ...AREA].map(x => ({g: 'Entry points and areas', t: x.t, s: x.s, h: 'area-' + x.id})),
+ ...Object.entries(FIX).filter(([, x]) => !x.lib).map(([n, x]) => ({g: 'Fixtures', t: n, s: firstSentence(x.doc), h: 'fixture-' + n})),
+ ...Object.entries(API).flatMap(([id, l]) => l.map(a => ({g: 'Code', t: a.sig, s: a.s, h: 'code-' + id}))),
+ ...Object.entries(ADR).map(([n, a]) => ({g: 'Decisions', t: n + ' ' + a.t, s: a.ch, h: 'decision-' + n})),
+];
+const q = document.getElementById('q'), res = document.getElementById('res');
+q.addEventListener('input', () => {
+  const v = q.value.trim().toLowerCase();
+  if (!v) { res.hidden = true; return; }
+  const hits = INDEX.filter(x => (x.t + ' ' + x.s + ' ' + (x.body || '')).toLowerCase().includes(v)).slice(0, 14);
+  const groups = [...new Set(hits.map(h => h.g))];
+  res.innerHTML = hits.length ? groups.map(g => `<div class="g">${g}</div>${hits.filter(h => h.g === g).map(h => `<a href="#${h.h}"${h.sc ? ` data-s="${h.sc}"` : ''}>${esc(h.t)}<small>${esc(h.s)}</small></a>`).join('')}`).join('') : '<div class="g">No result</div>';
+  res.hidden = false;
+});
+q.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { q.value = ''; res.hidden = true; }
+  if (e.key === 'Enter') { const a = res.querySelector('a'); if (a) { if (a.dataset.s) pendingScroll = a.dataset.s; location.hash = a.getAttribute('href'); res.hidden = true; } }
+});
+document.addEventListener('keydown', e => { if (e.key === '/' && document.activeElement !== q) { e.preventDefault(); q.focus(); } });
+route();
+}
+
+</script>

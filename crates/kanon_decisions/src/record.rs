@@ -291,7 +291,15 @@ mod tests {
         let root = Utf8Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let (records, diagnostics) = read_records(&root, "docs/decisions".into());
         assert_eq!(diagnostics, []);
-        assert_eq!(records.len(), 13);
+        let files = std::fs::read_dir(root.join("docs/decisions"))
+            .unwrap()
+            .filter(|entry| {
+                entry
+                    .as_ref()
+                    .is_ok_and(|entry| entry.file_name().to_string_lossy().ends_with(".md"))
+            })
+            .count();
+        assert_eq!(records.len(), files);
         assert!(records.iter().all(|record| record.chosen_option.is_some()));
     }
 }

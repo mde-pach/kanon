@@ -26,7 +26,7 @@ local_hosts = ["localhost", "db", "queue"]
 ## Entry points
 
 An entry point is where something outside the project calls in: a command, an HTTP route, a
-page. Each one is declared, in the order its page takes in Reference:
+page. Each one is declared, in the order its page takes in "What it does":
 
 ```toml
 [[entrypoint]]
@@ -35,7 +35,7 @@ path = "src/shop/cli"                   # its folder
 interface_docs = "shop --help"          # optional: where its interface is described
 ```
 
-Its integration scenarios drive it as a user would, and its page opens the Reference. Its page
+Its integration scenarios drive it as a user would, and its page lists them in "What it does". Its page
 shows `interface_docs` as a link when it is a URL or an absolute path, and as written
 otherwise, such as a command to run.
 

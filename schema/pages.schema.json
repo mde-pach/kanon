@@ -10,6 +10,10 @@
       "format": "uint32",
       "minimum": 0
     },
+    "generated": {
+      "description": "When and from what the site was generated.",
+      "$ref": "#/$defs/Generated"
+    },
     "pages": {
       "type": "array",
       "items": {
@@ -25,10 +29,31 @@
   },
   "required": [
     "format",
+    "generated",
     "pages",
     "nav"
   ],
   "$defs": {
+    "Generated": {
+      "description": "When and from what the site was generated, for the line every page ends with.",
+      "type": "object",
+      "properties": {
+        "date": {
+          "description": "The day the pages were written, `YYYY-MM-DD`.",
+          "type": "string"
+        },
+        "commit": {
+          "description": "The commit checked out, when the project is a Git repository.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "date"
+      ]
+    },
     "Page": {
       "description": "One page.",
       "type": "object",
@@ -42,6 +67,13 @@
         },
         "kind": {
           "$ref": "#/$defs/PageKind"
+        },
+        "source": {
+          "description": "The file the page mostly comes from, relative to the project root.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "blocks": {
           "type": "array",
@@ -70,14 +102,54 @@
           "const": "document"
         },
         {
+          "description": "The landing page of \"What it does\": the entry points and their Features.",
+          "type": "string",
+          "const": "what_it_does"
+        },
+        {
+          "description": "The landing page of \"How it's built\": the areas and their Features.",
+          "type": "string",
+          "const": "how_its_built"
+        },
+        {
           "description": "A declared entry point.",
           "type": "string",
           "const": "entry_point"
         },
         {
-          "description": "A folder in the Code reference.",
+          "description": "An area: a folder with code or scenarios, or one that holds areas.",
           "type": "string",
-          "const": "folder"
+          "const": "area"
+        },
+        {
+          "description": "One Feature: its rules, how it is tested, and its scenarios.",
+          "type": "string",
+          "const": "feature"
+        },
+        {
+          "description": "The scenarios grouped by their tags.",
+          "type": "string",
+          "const": "by_tag"
+        },
+        {
+          "description": "The landing page of the Code reference.",
+          "type": "string",
+          "const": "code_reference"
+        },
+        {
+          "description": "A folder's API.",
+          "type": "string",
+          "const": "code_folder"
+        },
+        {
+          "description": "The step definitions of a folder.",
+          "type": "string",
+          "const": "steps"
+        },
+        {
+          "description": "One fixture.",
+          "type": "string",
+          "const": "fixture"
         },
         {
           "description": "The list of decision records.",
@@ -88,6 +160,11 @@
           "description": "One decision record.",
           "type": "string",
           "const": "decision"
+        },
+        {
+          "description": "What the documentation is and where each part comes from.",
+          "type": "string",
+          "const": "about"
         }
       ]
     },
@@ -191,6 +268,27 @@
           ]
         },
         {
+          "title": "ParagraphBlock",
+          "description": "A paragraph of generated text.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "paragraph"
+            },
+            "text": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Inline"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "text"
+          ]
+        },
+        {
           "title": "StepsBlock",
           "description": "Steps, one per line.",
           "type": "object",
@@ -213,7 +311,7 @@
         },
         {
           "title": "ExamplesBlock",
-          "description": "One Examples block of a Scenario Outline, collapsed, with each row written out.",
+          "description": "One Examples block of a Scenario Outline: its title, and its table as Gherkin has it.",
           "type": "object",
           "properties": {
             "type": {
@@ -223,12 +321,18 @@
             "title": {
               "type": "string"
             },
+            "header": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
             "rows": {
               "type": "array",
               "items": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/StepLine"
+                  "type": "string"
                 }
               }
             }
@@ -236,7 +340,71 @@
           "required": [
             "type",
             "title",
+            "header",
             "rows"
+          ]
+        },
+        {
+          "title": "EntriesBlock",
+          "description": "A list of pages or places, each with a one-line summary.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "entries"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Entry"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "items"
+          ]
+        },
+        {
+          "title": "CardsBlock",
+          "description": "The same as entries, shown as cards, as on the home page.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "cards"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Entry"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "items"
+          ]
+        },
+        {
+          "title": "FixturesBlock",
+          "description": "The fixtures scenarios start from, each with what it is built from nested beneath.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "fixtures"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/FixtureLine"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "items"
           ]
         },
         {
@@ -279,54 +447,6 @@
             "keyword",
             "expression",
             "meta"
-          ]
-        },
-        {
-          "title": "FixtureBlock",
-          "description": "A fixture, in the Fixtures section.",
-          "type": "object",
-          "properties": {
-            "type": {
-              "type": "string",
-              "const": "fixture"
-            },
-            "id": {
-              "type": "string"
-            },
-            "name": {
-              "type": "string"
-            },
-            "meta": {
-              "type": "array",
-              "items": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/$defs/Inline"
-                }
-              }
-            },
-            "doc": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "used_by": {
-              "type": "array",
-              "items": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/$defs/Inline"
-                }
-              }
-            }
-          },
-          "required": [
-            "type",
-            "id",
-            "name",
-            "meta",
-            "used_by"
           ]
         },
         {
@@ -600,10 +720,14 @@
           }
         },
         "definition": {
-          "description": "The anchor of its definition in the Steps section, when it has one.",
-          "type": [
-            "string",
-            "null"
+          "description": "Its step definition, when it has one.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Target"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "argument": {
@@ -671,6 +795,73 @@
             "rows"
           ]
         }
+      ]
+    },
+    "Entry": {
+      "description": "One item of a list of entries or cards.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Inline"
+          }
+        },
+        "summary": {
+          "description": "A sentence the project wrote about it, such as the first one of its README.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "title"
+      ]
+    },
+    "FixtureLine": {
+      "description": "A fixture in a \"How it's tested\" list.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "target": {
+          "description": "Its page, or a library's documentation for it.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Target"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "summary": {
+          "description": "The first sentence of its doc comment.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "library": {
+          "description": "The library that provides it, such as `pytest`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "children": {
+          "description": "The fixtures it is built from.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FixtureLine"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "children"
       ]
     },
     "ApiModule": {
