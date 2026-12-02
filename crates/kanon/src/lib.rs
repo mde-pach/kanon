@@ -304,25 +304,33 @@ fn pages_from_reports(
 }
 
 /// Shows a run's step definitions and fixtures under `label`, the project that defines them.
-/// Fixtures are named `label/name`, so two runs' fixtures of the same name stay apart.
+/// Fixtures the project defines are named `label/name`, so two runs' fixtures of the same name
+/// stay apart; a library's fixtures, such as pytest's `tmp_path`, keep their own name.
 fn label_run(run: &mut Run, label: &str) {
     for definition in &mut run.messages.step_definitions {
         if let Some(uri) = &mut definition.source_reference.uri {
             *uri = format!("{label}/{uri}");
         }
     }
-    for step in &mut run.steps {
-        for fixture in &mut step.fixtures {
-            *fixture = format!("{label}/{fixture}");
+    let library: std::collections::HashSet<String> = run
+        .fixtures
+        .iter()
+        .filter(|fixture| fixture.library.is_some())
+        .map(|fixture| fixture.name.clone())
+        .collect();
+    let rename = |name: &mut String| {
+        if !library.contains(name.as_str()) {
+            *name = format!("{label}/{name}");
         }
+    };
+    for step in &mut run.steps {
+        step.fixtures.iter_mut().for_each(rename);
     }
     for fixture in &mut run.fixtures {
-        fixture.name = format!("{label}/{}", fixture.name);
+        rename(&mut fixture.name);
+        fixture.uses.iter_mut().for_each(rename);
         if let Some(path) = &mut fixture.path {
             *path = Utf8PathBuf::from(format!("{label}/{path}"));
-        }
-        for dependency in &mut fixture.uses {
-            *dependency = format!("{label}/{dependency}");
         }
     }
 }

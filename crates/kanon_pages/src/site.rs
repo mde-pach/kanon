@@ -479,7 +479,12 @@ impl<'a> Context<'a> {
 
     fn code_page(&self, page: &PageInfo<'_>) -> Page {
         let folder = self.folders.get(&page.folder).cloned().unwrap_or_default();
-        let mut blocks = vec![meta(self.meta_line(page))];
+        let line = self.meta_line(page);
+        let mut blocks = if line.is_empty() {
+            Vec::new()
+        } else {
+            vec![meta(line)]
+        };
         let introduction = match &folder.readme {
             Some(readme) => fs::read_to_string(self.project.root.join(readme))
                 .map_or_default(|text| split_title(&text).1),
@@ -514,7 +519,12 @@ impl<'a> Context<'a> {
     }
 
     fn meta_line(&self, page: &PageInfo<'_>) -> Vec<Vec<Inline>> {
-        let mut items = vec![vec![Inline::code(format!("{}/", page.folder))]];
+        // The project's root has no path worth showing.
+        let mut items = if page.folder.as_str().is_empty() || page.folder == "." {
+            Vec::new()
+        } else {
+            vec![vec![Inline::code(format!("{}/", page.folder))]]
+        };
         let join = |links: Vec<Vec<Inline>>, label: &str| {
             let mut item = vec![Inline::text(format!("{label} "))];
             for (index, link) in links.into_iter().enumerate() {
@@ -1083,15 +1093,17 @@ impl<'a> Context<'a> {
         for page in &self.pages {
             let mut items = Vec::new();
             let folder = self.folders.get(&page.folder);
+            // One set of ids for the whole page, as the page itself numbers them: a scenario
+            // named like one in an earlier feature gets the same suffix here as there.
+            let mut ids = Ids::default();
+            for reserved in ["steps", "fixtures", "api"] {
+                ids.unique(reserved);
+            }
             for uri in folder.map_or_default(|folder| folder.features.as_slice()) {
                 let Some(document) = self.run.messages.document(uri.as_str()) else {
                     continue;
                 };
                 let level = Self::level_name(page, self.feature_level(uri.as_str()));
-                let mut ids = Ids::default();
-                for reserved in ["steps", "fixtures", "api"] {
-                    ids.unique(reserved);
-                }
                 for (scenario, anchor) in scenario_anchors(document, &mut ids) {
                     let tagged = self
                         .pickles_of(scenario)

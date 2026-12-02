@@ -31,8 +31,8 @@ newer one, and every record not superseded is tagged by at least one scenario.
 ## The documentation
 
 This site is built from the runs of both packages. `scripts/docs.sh` clones kanon-py and
-kanon-ts, runs the shared features through both against this checkout, joins their reports with
+kanon-ts into `target/kanon-packages/`, puts this checkout in their `core/`, runs the shared
+features through both, joins their reports with
 `kanon pages`, and builds the site with VitePress into `.vitepress/dist/`; then
-`npx vitepress preview` serves it. It needs Rust, uv, Node
-and Bun. CI runs it on every change, so a change to the core is checked against both packages
+`npx vitepress preview` serves it. It needs Rust, uv, Node and Bun. CI runs it on every change, so a change to the core is checked against both packages
 before it is merged.

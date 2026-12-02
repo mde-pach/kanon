@@ -21,4 +21,5 @@ Either package's `kanon` command does it: both run the same core.
 pytest --kanon-report .kanon/python.json
 KANON_REPORT=.kanon/typescript.json vitest run
 kanon pages python=.kanon/python.json typescript=.kanon/typescript.json
+mkdocs build          # or: vitepress build, with @kanon/vitepress
 ```

@@ -32,10 +32,12 @@ page. Each one is declared, in the order its page takes in Reference:
 [[entrypoint]]
 name = "Command line"                   # the title of its page
 path = "src/shop/cli"                   # its folder
-interface_docs = "shop --help"          # optional: a URL, a path or a command, shown on its page
+interface_docs = "shop --help"          # optional: where its interface is described
 ```
 
-Its integration scenarios drive it as a user would, and its page opens the Reference.
+Its integration scenarios drive it as a user would, and its page opens the Reference. Its page
+shows `interface_docs` as a link when it is a URL or an absolute path, and as written
+otherwise, such as a command to run.
 
 ## What no setting changes
 

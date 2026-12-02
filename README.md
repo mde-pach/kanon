@@ -90,11 +90,12 @@ The conventions above only work if they hold everywhere. Written down as guideli
 
 ```text
 src/shop/__tests__/unit/cart_steps.py:1: step-imports: Steps call only code from their own folder (src/shop): shop.pricing is in src/shop/pricing.
+Found 1 violation.
 ```
 
 ### One documentation, generated
 
-Everything above becomes one browsable documentation for the project: what it does, the examples that prove it, the steps and fixtures behind those examples, the decisions behind it, and the reference for its code. It is generated only from a run in which every scenario passes, so it can never show behaviour the system doesn't have. The project's README is its home page, and teams can add their own pages, such as guides, which are included as written.
+Everything above becomes one browsable documentation for the project: what it does, the examples that prove it, the steps and fixtures behind those examples, the decisions behind it, and the reference for its code. It is generated only from a run in which every scenario passes, so it can never show behaviour the system doesn't have. The project's README is its home page, and teams can add their own pages, such as guides, which are included as written. Kanon's packages are documented this way: the [Python package's site](https://mde-pach.github.io/kanon-py/) and the [TypeScript packages' site](https://mde-pach.github.io/kanon-ts/) show folder pages with their scenarios, steps and API.
 
 ## Packages
 
