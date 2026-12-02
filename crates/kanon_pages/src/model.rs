@@ -1,0 +1,230 @@
+//! The documentation model: what Kanon writes to `pages.json` after a passing run.
+//!
+//! It names no documentation tool. Each package renders it with the tools of its own
+//! language: `kanon` (Python) with `MkDocs`, `@kanon/vitepress` with `VitePress`.
+
+use serde::{Deserialize, Serialize};
+
+/// The whole site.
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+pub struct Site {
+    /// Version of this format. It changes when the model changes in a way renderers must follow.
+    pub format: u32,
+    pub pages: Vec<Page>,
+    pub nav: Vec<NavItem>,
+}
+
+/// The current format version.
+pub const FORMAT: u32 = 1;
+
+/// One page.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub struct Page {
+    /// The page's path without extension, relative to the site root: `index`, `docs/guide`,
+    /// `src/shop/index`, `docs/decisions/0001-carts-start-empty`. Hand-written pages keep the
+    /// path of their source file, so their relative links keep working.
+    pub id: String,
+    pub title: String,
+    pub kind: PageKind,
+    pub blocks: Vec<Block>,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum PageKind {
+    /// The project's README, or `docs/index.md`.
+    Home,
+    /// A custom document, included as written.
+    Document,
+    /// A declared entry point.
+    EntryPoint,
+    /// A folder in the Code reference.
+    Folder,
+    /// The list of decision records.
+    Decisions,
+    /// One decision record.
+    Decision,
+}
+
+/// A block of a page, in reading order.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Block {
+    /// A heading. `toc` is false for headings the page's table of contents leaves out.
+    Heading {
+        level: u8,
+        id: String,
+        text: Vec<Inline>,
+        toc: bool,
+    },
+    /// One line of facts, shown smaller than the text, its items separated by " · ".
+    Meta { items: Vec<Vec<Inline>> },
+    /// Hand-written Markdown (a README, a custom document, a record's body, a doc comment,
+    /// a Feature's description), included as written.
+    Markdown { text: String },
+    /// A short label above a list of steps, such as "Background".
+    Label { text: String },
+    /// Steps, one per line.
+    Steps { steps: Vec<StepLine> },
+    /// One Examples block of a Scenario Outline, collapsed, with each row written out.
+    Examples {
+        title: String,
+        rows: Vec<Vec<StepLine>>,
+    },
+    /// A step definition, in the Steps section.
+    Definition {
+        id: String,
+        keyword: String,
+        expression: String,
+        meta: Vec<Vec<Inline>>,
+        doc: Option<String>,
+    },
+    /// A fixture, in the Fixtures section.
+    Fixture {
+        id: String,
+        name: String,
+        meta: Vec<Vec<Inline>>,
+        doc: Option<String>,
+        used_by: Vec<Vec<Inline>>,
+    },
+    /// The folder's API, rendered by the language's documentation tool.
+    Api { modules: Vec<ApiModule> },
+    /// One entry of the decision list.
+    Decision {
+        id: String,
+        title: Vec<Inline>,
+        meta: Vec<Vec<Inline>>,
+        summary: Option<String>,
+        superseded: bool,
+    },
+    /// A list of links, such as the scenarios tagged with a decision.
+    Links { items: Vec<Vec<Inline>> },
+}
+
+/// A module or file whose doc comments the API section shows.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub struct ApiModule {
+    /// `python` or `typescript`.
+    pub language: String,
+    /// The Python module (`shop.cart`) or the file, relative to the project root.
+    pub name: String,
+    /// The file, relative to the project root.
+    pub path: String,
+}
+
+/// One step of a scenario.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub struct StepLine {
+    /// The keyword as written: `Given`, `And`, `Soit`.
+    pub keyword: String,
+    pub text: Vec<Inline>,
+    /// The anchor of its definition in the Steps section, when it has one.
+    pub definition: Option<String>,
+    pub argument: Option<StepArgument>,
+}
+
+/// A step's doc string or data table.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum StepArgument {
+    DocString {
+        content: String,
+        media_type: Option<String>,
+    },
+    DataTable {
+        rows: Vec<Vec<String>>,
+    },
+}
+
+/// A piece of text in a line.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Inline {
+    Text {
+        text: String,
+    },
+    Code {
+        text: String,
+    },
+    /// A value a step matched, shown emphasised.
+    Value {
+        text: String,
+    },
+    /// A Scenario Outline's `<column>`.
+    Placeholder {
+        name: String,
+    },
+    Link {
+        text: Vec<Inline>,
+        target: Target,
+    },
+}
+
+/// Where a link goes.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Target {
+    /// Another page, or a place on it.
+    Page {
+        page: String,
+        anchor: Option<String>,
+    },
+    /// A place on the same page.
+    Anchor { anchor: String },
+    /// Another site.
+    Url { url: String },
+}
+
+/// The navigation: sections and pages, in order.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub struct NavItem {
+    pub title: String,
+    /// The page it opens, if any; a section without one only groups its children.
+    pub page: Option<String>,
+    pub children: Vec<NavItem>,
+    /// Shown greyed out, as superseded decision records are.
+    pub muted: bool,
+}
+
+impl Inline {
+    pub(crate) fn text(text: impl Into<String>) -> Self {
+        Self::Text { text: text.into() }
+    }
+
+    pub(crate) fn code(text: impl Into<String>) -> Self {
+        Self::Code { text: text.into() }
+    }
+
+    pub(crate) fn link(text: Vec<Self>, target: Target) -> Self {
+        Self::Link { text, target }
+    }
+}
+
+impl Target {
+    pub(crate) fn page(page: impl Into<String>, anchor: Option<String>) -> Self {
+        Self::Page {
+            page: page.into(),
+            anchor,
+        }
+    }
+}
+
+impl NavItem {
+    pub(crate) fn page(title: impl Into<String>, page: impl Into<String>) -> Self {
+        Self {
+            title: title.into(),
+            page: Some(page.into()),
+            children: Vec::new(),
+            muted: false,
+        }
+    }
+
+    pub(crate) fn section(title: impl Into<String>, children: Vec<Self>) -> Self {
+        Self {
+            title: title.into(),
+            page: None,
+            children,
+            muted: false,
+        }
+    }
+}

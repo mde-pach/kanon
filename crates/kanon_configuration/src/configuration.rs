@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 /// Name of the configuration file, at the project root.
 pub const CONFIGURATION_FILE: &str = "kanon.toml";
 
-/// Where decision records live, relative to the project root. Not configurable.
+/// Where decision records live by default, relative to the project root.
 pub const DECISIONS_FOLDER: &str = "docs/decisions";
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -23,6 +23,10 @@ pub struct Configuration {
     /// Hosts that count as local: integration scenarios may connect to them.
     #[serde(default = "default_local_hosts")]
     pub local_hosts: Vec<String>,
+    /// Folder of the decision records, relative to the root. Like adr-tools' `.adr-dir`, it
+    /// lets several repositories share one set of records.
+    #[serde(default = "default_decisions")]
+    pub decisions: Utf8PathBuf,
     /// Declared entry points, in their declared order.
     #[serde(default, rename = "entrypoint")]
     pub entry_points: Vec<EntryPoint>,
@@ -44,7 +48,7 @@ pub struct EntryPoint {
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct Docs {
-    /// Folder the generated Markdown pages are written to.
+    /// Folder the documentation model (`pages.json`) is written to.
     #[serde(default = "default_output")]
     pub output: Utf8PathBuf,
     /// Folders of custom documents, included as written.
@@ -80,7 +84,11 @@ fn default_local_hosts() -> Vec<String> {
 }
 
 fn default_output() -> Utf8PathBuf {
-    "docs/generated".into()
+    ".kanon".into()
+}
+
+fn default_decisions() -> Utf8PathBuf {
+    DECISIONS_FOLDER.into()
 }
 
 #[derive(Debug)]
@@ -142,7 +150,7 @@ path = "src/lending/entrypoints"
 interface_docs = "lending --help"
 
 [docs]
-output = "docs/generated"
+output = ".kanon"
 include = ["docs/guides"]
 "#;
         let configuration = Configuration::parse(text, "kanon.toml".into()).unwrap();

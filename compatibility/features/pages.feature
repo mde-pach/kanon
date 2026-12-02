@@ -1,6 +1,10 @@
 @adr-0005
 Feature: Pages come only from a passing run
 
+  After a run in which every scenario passed, Kanon writes the documentation model to
+  .kanon/pages.json. Each package renders it with the documentation tool of its language.
+  In this feature a step's matched values are written in brackets.
+
   Background:
     Given a project
     And the file "docs/decisions/0001-carts-start-empty.md":
@@ -19,6 +23,7 @@ Feature: Pages come only from a passing run
       ## Considered Options
 
       * Nothing
+      * A welcome gift
 
       ## Decision Outcome
 
@@ -28,8 +33,41 @@ Feature: Pages come only from a passing run
       | keyword | expression                 |
       | Given   | a new cart                 |
       | Then    | the cart holds {int} items |
+      | Then    | the receipt reads:         |
 
   Scenario: A passing run writes the pages
+    Given the file "src/shop/__tests__/unit/cart.feature":
+      """
+      @adr-0001
+      Feature: Cart
+        A cart holds what a customer picked.
+
+        Scenario: A new cart is empty
+          Given a new cart
+          Then the cart holds 0 items
+          And the receipt reads:
+            ```
+            Nothing yet
+            ```
+      """
+    When the tests run and pages are written
+    Then 1 scenario passes
+    And the page "src/shop/index" shows the scenario "A new cart is empty":
+      """
+      Given a new cart
+      Then the cart holds [0] items
+      And the receipt reads:
+          Nothing yet
+      """
+    And the page "src/shop/index" shows the text "A cart holds what a customer picked."
+    And the decision list shows:
+      """
+      0001 Carts start empty · Accepted · 2026-12-01
+      Chosen option: "Nothing", because a customer adds what they want.
+      """
+    And the page "docs/decisions/0001-carts-start-empty" lists the scenario "A new cart is empty" from "shop"
+
+  Scenario: The documentation site shows the pages
     Given the file "src/shop/__tests__/unit/cart.feature":
       """
       @adr-0001
@@ -39,38 +77,44 @@ Feature: Pages come only from a passing run
           Then the cart holds 0 items
       """
     When the tests run and pages are written
-    Then 1 scenario passes
-    And the page "src/shop/index.md" holds:
+    And the documentation site is built
+    Then the site has a page for "src/shop/index" that reads "A new cart is empty"
+    And the site has a page for "docs/decisions/0001-carts-start-empty" that reads "Chosen option"
+
+  Scenario: Pages from several runs
+    A project whose scenarios run in more than one runner joins their reports.
+
+    Given the file "src/shop/__tests__/unit/cart.feature":
       """
-      ## Cart {: #cart }
-
-      unit · `cart.feature` · [ADR-0001](../../docs/decisions/0001-carts-start-empty.md)
-      {: .kanon-meta }
-
-      <h3 id="a-new-cart-is-empty">A new cart is empty</h3>
-
-      - **Given** [a new cart](#step-a-new-cart)
-      - **Then** [the cart holds **0** items](#step-the-cart-holds-int-items)
+      @adr-0001
+      Feature: Cart
+        Scenario: A new cart is empty
+          Given a new cart
+          Then the cart holds 0 items
       """
-    And the page "docs/decisions/index.md" is:
+    And the file "src/shop/__tests__/unit/order.feature":
       """
-      # Decisions
-
-      ## [0001 Carts start empty](0001-carts-start-empty.md) {: #adr-0001 }
-
-      Accepted · 2026-12-01
-      {: .kanon-meta }
-
-      Chosen option: "Nothing", because a customer adds what they want.
-
+      Feature: Order
+        Scenario: A new order is empty
+          Given a new cart
+          Then the cart holds 0 items
       """
-    And the page "docs/decisions/0001-carts-start-empty.md" holds:
+    When the tests of "src/shop/__tests__/unit/cart.feature" run and save their report as "cart.json"
+    And the tests of "src/shop/__tests__/unit/order.feature" run and save their report as "order.json"
+    And I run "kanon pages cart.json order.json"
+    Then the output is:
       """
-      ## Scenarios tagged @adr-0001 {: #tagged }
-
-      <h3><a href="../../../src/shop/">shop</a></h3>
-
-      - [A new cart is empty](../../src/shop/index.md#a-new-cart-is-empty) · unit
+      Wrote .kanon/pages.json.
+      """
+    And the page "src/shop/index" shows the scenario "A new cart is empty":
+      """
+      Given a new cart
+      Then the cart holds [0] items
+      """
+    And the page "src/shop/index" shows the scenario "A new order is empty":
+      """
+      Given a new cart
+      Then the cart holds [0] items
       """
 
   Scenario: A failing run writes no pages

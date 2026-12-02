@@ -1,10 +1,15 @@
-//! The generated Markdown pages, and the checks on the hand-written Markdown they include.
+//! The documentation model built from a passing run, and the checks on the hand-written
+//! Markdown it includes. Rendering the model is left to each language's package.
 
+mod ids;
+mod join;
 mod links;
-mod markdown;
-mod pages;
+pub mod model;
 mod run;
+mod site;
 
+pub use join::join;
 pub use links::{check_links, documents};
-pub use pages::{Page, PagesError, build, write};
+pub use model::Site;
 pub use run::{FixtureInfo, Run, StepInfo};
+pub use site::{PAGES_FILE, PagesError, build, write};
