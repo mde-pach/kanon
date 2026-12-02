@@ -11,6 +11,7 @@ Python projects install Kanon from PyPI and need both the `kanon` command and a 
 
 ## Considered Options
 
+* A separate pytest plugin package and unscoped npm names
 * One `kanon` distribution and an `@kanon` scope
 
 ## Decision Outcome

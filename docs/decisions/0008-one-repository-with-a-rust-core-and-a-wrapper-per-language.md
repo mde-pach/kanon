@@ -11,6 +11,7 @@ Kanon supports Python and TypeScript projects. Much of its work reads the projec
 
 ## Considered Options
 
+* A separate implementation in each language
 * One Rust core with Python and TypeScript wrappers
 
 ## Decision Outcome

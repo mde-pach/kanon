@@ -75,6 +75,7 @@ Doc comments are part of the documentation. They are optional. Where one exists,
 **Where they are shown.** In the API section of their folder's page, after its scenarios, steps and fixtures. Existing tools render them: mkdocstrings for Python first, then Sphinx, and TypeDoc with its Markdown plugin, later. The framework arranges their output. *Decided.*
 
 Tool notes:
+
 - pydoclint covers 39 rules, against Ruff's 7 `DOC` rules. It has a baseline mode for existing codebases.
 - eslint-plugin-jsdoc's `check-param-names` compares a function's parameter names with its `@param` names.
 
@@ -228,6 +229,7 @@ Every rule fails with an error when a forbidden boundary is crossed. Each is che
 **Block network.** Every connection is blocked except to local hosts. Python uses pytest-socket with its allowed hosts; TypeScript uses a setup file.
 
 **Unit isolation.** Kanon records which code each unit scenario executes, and fails a scenario that ran another folder's code.
+
 - Python: per-test coverage, using pytest-cov test contexts.
 - TypeScript: V8 coverage through Node's inspector, snapshotted before and after each test.
 - Code that runs at import time is not attributed to any test.
@@ -277,12 +279,13 @@ Decisions           every decision record, then one page per record
 **Decisions.** *Decided.*
 
 - The index shows every record in number order. Each entry gives:
-  - its title, linking to the full record;
-  - its status: Accepted, or Superseded by ADR-NNNN with a link (a record that replaces another says so);
-  - its date;
-  - the "Chosen option" sentence of its Decision Outcome.
+    - its title, linking to the full record;
+    - its status: Accepted, or Superseded by ADR-NNNN with a link (a record that replaces another says so);
+    - its date;
+    - the "Chosen option" sentence of its Decision Outcome.
 
-  Superseded records stay in the list, greyed out.
+    Superseded records stay in the list, greyed out.
+
 - A record's page shows the record as written, then "Scenarios tagged @adr-NNNN". These are the scenarios carrying the tag, grouped by the page they appear on, with their level.
 
 Collapsed blocks use pymdownx.details in MkDocs. Each later adapter needs its own equivalent.
@@ -290,6 +293,7 @@ Collapsed blocks use pymdownx.details in MkDocs. Each later adapter needs its ow
 ## Configuration
 
 *Draft, written by Claude at the owner's request.* There is one file, in the same format for Python and TypeScript projects. In it, a project states:
+
 - where its entry points are and what each is called;
 - which hosts count as local;
 - where its custom documents live.
@@ -331,23 +335,24 @@ Everything else has a default and is derived from the layout. No option changes 
 **One repository, with a Rust core and a wrapper in each host language.** *Decided.* This settles the earlier open question "one implementation or two": anything that reads the project without running it is written once, in Rust.
 
 - **Rust core (static work):**
-  - configuration and project discovery;
-  - the folder layout and test levels;
-  - the import graph and the import rule for Python and TypeScript;
-  - decision records and `@adr-` tags;
-  - link checks;
-  - diagnostics and the baseline;
-  - arranging the generated Markdown pages;
-  - the `kanon check` and `kanon baseline` commands.
+    - configuration and project discovery;
+    - the folder layout and test levels;
+    - the import graph and the import rule for Python and TypeScript;
+    - decision records and `@adr-` tags;
+    - link checks;
+    - diagnostics and the baseline;
+    - arranging the generated Markdown pages;
+    - the `kanon check` and `kanon baseline` commands.
 
-  The core reads scenarios as Cucumber Messages produced by the official parser in the wrapper; it never parses Gherkin itself.
+    The core reads scenarios as Cucumber Messages produced by the official parser in the wrapper; it never parses Gherkin itself.
+
 - **Python wrapper (PyO3 + maturin):** everything that must run inside pytest, namely:
-  - the pytest plugin;
-  - `.feature` collection into pytest-bdd;
-  - the Cucumber Expressions parser for pytest-bdd;
-  - block network (pytest-socket);
-  - per-test coverage for unit isolation;
-  - the hand-off of mkdocstrings output.
+    - the pytest plugin;
+    - `.feature` collection into pytest-bdd;
+    - the Cucumber Expressions parser for pytest-bdd;
+    - block network (pytest-socket);
+    - per-test coverage for unit isolation;
+    - the hand-off of mkdocstrings output.
 - **Node wrapper (napi-rs):** the binding to the core, plus the Gherkin port shared by the runner packages.
 - **Both wrappers** parse `.feature` files with Cucumber's official parser and hand the Cucumber Messages to the core.
 - **Runner packages (plain TypeScript):** vitest and Jest integration, block network, and V8 coverage for unit isolation.

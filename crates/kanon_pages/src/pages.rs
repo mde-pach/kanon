@@ -17,7 +17,7 @@ use kanon_imports::ImportGraph;
 use regex::Regex;
 
 use crate::links;
-use crate::markdown::{Ids, code, escape, relative, slug, with_class};
+use crate::markdown::{Ids, code, escape, relative, slug, url_relative, with_class};
 use crate::run::{FixtureInfo, Run, StepInfo};
 
 /// One generated file, relative to the output folder.
@@ -847,17 +847,17 @@ impl<'a> Context<'a> {
                 (!parts.is_empty()).then(|| (parts.join("."), package))
             })
             .collect();
-        if modules.is_empty() {
+        if modules.iter().all(|(_, package)| *package) {
             return;
         }
         out.push_str("## API {: #api }\n\n");
-        for (module, package) in modules {
-            let _ = write!(out, "::: {module}\n    options:\n      heading_level: 3\n");
-            // A package's docstring is already the page's introduction.
-            if package {
-                out.push_str("      show_docstring_description: false\n");
-            }
-            out.push('\n');
+        // A package's `__init__.py` is left out: its docstring is already the page's
+        // introduction, and what it re-exports is documented in its own module.
+        for (module, _) in modules.iter().filter(|(_, package)| !package) {
+            let _ = write!(
+                out,
+                "::: {module}\n    options:\n      heading_level: 3\n\n"
+            );
         }
     }
 
@@ -950,7 +950,7 @@ impl<'a> Context<'a> {
                 let _ = write!(
                     out,
                     "<h3><a href=\"{}\">{}</a></h3>\n\n",
-                    html(&relative(&from, &page.path).replace("index.md", "")),
+                    html(&url_relative(&from, &page.path)),
                     html(&page.title)
                 );
                 out.push_str(&items.concat());

@@ -225,6 +225,8 @@ class Report:
         function = definition.func
         source = inspect.getsourcefile(function)
         relative = self.project.relative(source) if source else None
+        if relative not in self.project.files:
+            relative = None  # a library, even when installed inside the project folder
         library, docs = (None, None) if relative else _library(function.__module__)
         uses = [argument for argument in definition.argnames if argument != "request"]
         self.fixtures[name] = Fixture(

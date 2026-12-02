@@ -11,6 +11,7 @@ A decision record explains why the code is the way it is. The link to it could s
 
 ## Considered Options
 
+* Comments naming the decision in source code
 * Tags in scenarios only
 
 ## Decision Outcome

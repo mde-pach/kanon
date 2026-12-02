@@ -11,6 +11,7 @@ The generated pages show scenarios as the behaviour of the system. If pages are 
 
 ## Considered Options
 
+* Write pages on every run
 * Write pages only after a passing run
 
 ## Decision Outcome

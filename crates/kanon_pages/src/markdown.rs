@@ -85,6 +85,28 @@ pub(crate) fn relative(from: &Utf8Path, to: &Utf8Path) -> String {
     path.into_string()
 }
 
+/// The folder `MkDocs` serves a page from, with directory URLs: `a/index.md` at `a/`,
+/// `a/b.md` at `a/b/`.
+fn served_folder(page: &Utf8Path) -> Utf8PathBuf {
+    if page.file_name() == Some("index.md") {
+        page.parent()
+            .map_or_else(Utf8PathBuf::new, Utf8Path::to_owned)
+    } else {
+        page.with_extension("")
+    }
+}
+
+/// The link from page `from` to page `to` as `MkDocs` serves them, for raw HTML, which
+/// `MkDocs` does not rewrite.
+pub(crate) fn url_relative(from: &Utf8Path, to: &Utf8Path) -> String {
+    let link = relative(&served_folder(from).join("index.html"), &served_folder(to));
+    if link.is_empty() {
+        "./".to_owned()
+    } else {
+        format!("{link}/")
+    }
+}
+
 /// A paragraph followed by its `attr_list` class, as `{: .class }`.
 pub(crate) fn with_class(paragraph: &str, class: &str) -> String {
     format!("{paragraph}\n{{: .{class} }}\n\n")
@@ -110,6 +132,21 @@ mod tests {
                 "docs/decisions/0002-b.md".into()
             ),
             "0002-b.md"
+        );
+    }
+
+    #[test]
+    fn links_between_served_pages() {
+        assert_eq!(
+            url_relative(
+                "docs/decisions/0001-a.md".into(),
+                "compatibility/features/index.md".into()
+            ),
+            "../../../compatibility/features/"
+        );
+        assert_eq!(
+            url_relative("src/a/index.md".into(), "src/b/index.md".into()),
+            "../b/"
         );
     }
 

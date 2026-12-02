@@ -68,7 +68,7 @@ Feature: Pages come only from a passing run
       """
       ## Scenarios tagged @adr-0001 {: #tagged }
 
-      <h3><a href="../../src/shop/">shop</a></h3>
+      <h3><a href="../../../src/shop/">shop</a></h3>
 
       - [A new cart is empty](../../src/shop/index.md#a-new-cart-is-empty) · unit
       """

@@ -27,31 +27,34 @@ kanon/
 ```
 
 **Published names.** *Decided.*
+
 - On PyPI, `kanon` is a single distribution. It holds the `kanon` command, and the pytest plugin registered through the `pytest11` entry point.
 - On npm, the packages are `@kanon/core`, `@kanon/vitest` and `@kanon/jest`.
 - Check that these names are free before publishing anything.
 
 **Wording.** *Decided.*
+
 - The part that stops tests from opening outgoing connections is called **block network**, after pytest-recording's `--block-network` option.
 - If finding scenarios and assigning their levels becomes a part of its own, it is called **collection**, as in pytest.
 
 **What stays in the host languages.**
+
 - The pytest plugin, the vitest and Jest integration, per-test coverage and blocking the network all stay there, because they hook into the test runner while tests run.
 - Everything that only reads the project goes in the Rust core.
 
 ## Precedents for the approved shape
 
 - **Flat `crates/` folder, names with a shared prefix.**
-  - Ruff: `ruff_linter`, `ruff_diagnostics`, `ruff_workspace`; the CLI is in `crates/ruff`.
-  - uv: `crates/uv` is the main binary crate.
-  - Biome: `biome_cli`, `biome_configuration`, `biome_diagnostics`.
-  - Oxc: `oxc_parser`, `oxc_linter`, `oxc_diagnostics`.
-  - matklad, "Large Rust Workspaces": a flat `crates/` folder with a virtual manifest.
-  - Microsoft Pragmatic Rust Guidelines, M-CRATES-FLAT-FOLDER: one workspace, all crates in one direct subfolder, relationships shown by prefixes rather than nesting.
+    - Ruff: `ruff_linter`, `ruff_diagnostics`, `ruff_workspace`; the CLI is in `crates/ruff`.
+    - uv: `crates/uv` is the main binary crate.
+    - Biome: `biome_cli`, `biome_configuration`, `biome_diagnostics`.
+    - Oxc: `oxc_parser`, `oxc_linter`, `oxc_diagnostics`.
+    - matklad, "Large Rust Workspaces": a flat `crates/` folder with a virtual manifest.
+    - Microsoft Pragmatic Rust Guidelines, M-CRATES-FLAT-FOLDER: one workspace, all crates in one direct subfolder, relationships shown by prefixes rather than nesting.
 - **Underscores in crate names.** RFC 940 makes Cargo turn `-` into `_` for the crate name, so an underscore name is the same string in `Cargo.toml` and in `use` statements. Biome, Oxc, swc, Rolldown and Ruff use underscores; uv uses hyphens.
 - **`bindings/python` and `bindings/node`.** Hugging Face tokenizers has exactly `bindings/python` and `bindings/node`. swc also uses a `bindings/` folder.
-  - Oxc instead uses `napi/`, and Polars uses `py-polars/`. Both are named after one language or after the binding tool, while Kanon has two host languages.
-  - `node` follows tokenizers, and names the target rather than the tool (`python`, not `pyo3`).
+    - Oxc instead uses `napi/`, and Polars uses `py-polars/`. Both are named after one language or after the binding tool, while Kanon has two host languages.
+    - `node` follows tokenizers, and names the target rather than the tool (`python`, not `pyo3`).
 - **`packages/` for npm packages.** Rolldown and Biome both use it.
 - **Binding tools.** maturin builds PyO3 crates as Python packages. A napi-rs addon remains an ordinary Cargo crate inside the workspace.
 - **Errors and messages.** `oxc_diagnostics`, `biome_diagnostics` and `ruff_diagnostics` all name this part "diagnostics".

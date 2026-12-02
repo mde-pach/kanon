@@ -282,11 +282,13 @@ def pytest_runtest_setup(item: pytest.Item) -> None:
 def pytest_runtest_call(item: pytest.Item) -> Generator[None, Any, Any]:
     """Fail a unit scenario that ran code from another folder.
 
+    This is a hook wrapper: it runs the test, then checks the files it ran.
+
     Args:
         item: The test.
 
     Returns:
-        The test's result.
+        What pytest's own call hook returned.
 
     Raises:
         UnitIsolationError: When the scenario ran another folder's code.

@@ -11,6 +11,8 @@ Doc comments sit beside the code they describe, but nothing fails when they go w
 
 ## Considered Options
 
+* Required on every public symbol
+* Optional and unchecked
 * Optional but checked
 
 ## Decision Outcome

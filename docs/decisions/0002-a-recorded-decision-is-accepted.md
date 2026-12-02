@@ -11,6 +11,7 @@ Decision records usually carry statuses such as proposed, accepted or deprecated
 
 ## Considered Options
 
+* All MADR statuses
 * Recorded means accepted
 
 ## Decision Outcome

@@ -16,8 +16,8 @@ def parse(root: Path, uris: list[str]) -> str:
         uris: The files to parse, relative to the root, with ``/`` separators.
 
     Returns:
-        One JSON envelope per line: each file's source, GherkinDocument and Pickles, or its
-        parse errors.
+        One JSON envelope per line: each file's source, GherkinDocument and Pickles,
+            or its parse errors.
     """
     events = GherkinEvents(GherkinEvents.Options(print_source=True, print_ast=True, print_pickles=True))
     lines = []

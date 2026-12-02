@@ -11,6 +11,7 @@ Kanon's Rust core needs the scenarios for its checks and pages, while the wrappe
 
 ## Considered Options
 
+* cucumber-rs `gherkin` in the core
 * The official parsers in the wrappers, with Cucumber Messages handed to the core
 
 ## Decision Outcome

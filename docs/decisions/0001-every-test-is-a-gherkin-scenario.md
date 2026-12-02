@@ -11,6 +11,7 @@ A test usually holds both what the system must do and how that is checked, in th
 
 ## Considered Options
 
+* Plain test functions beside Gherkin scenarios
 * Gherkin scenarios only
 
 ## Decision Outcome

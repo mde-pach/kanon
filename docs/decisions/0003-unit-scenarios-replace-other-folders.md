@@ -11,6 +11,7 @@ A unit scenario checks the code of one folder: the files directly in it, not its
 
 ## Considered Options
 
+* Use other folders' real code (Fowler's sociable unit tests)
 * Replace every other folder
 
 ## Decision Outcome

@@ -11,6 +11,8 @@ A test that reaches a service the project does not run fails when that service i
 
 ## Considered Options
 
+* Allow every connection
+* Block every connection
 * Block outgoing, allow local
 
 ## Decision Outcome
