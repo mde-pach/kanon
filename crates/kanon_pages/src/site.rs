@@ -157,6 +157,12 @@ pub fn build(
         }
     }
     site.nav = context.nav(&site);
+    // Every link the model holds leads somewhere: a dangling one is a bug in Kanon.
+    debug_assert!(
+        crate::model::dangling_links(&site).is_empty(),
+        "dangling links: {:?}",
+        crate::model::dangling_links(&site)
+    );
     Ok(site)
 }
 
@@ -842,12 +848,17 @@ impl<'a> Context<'a> {
                         if index > 0 {
                             item.push(Inline::text(", "));
                         }
-                        item.push(Inline::link(
-                            vec![Inline::text(name)],
-                            Target::Anchor {
-                                anchor: format!("fixture-{}", slug(name)),
-                            },
-                        ));
+                        // A fixture the runner told nothing about has no section to link to.
+                        if self.fixture(name, &page.folder).is_some() {
+                            item.push(Inline::link(
+                                vec![Inline::text(name)],
+                                Target::Anchor {
+                                    anchor: format!("fixture-{}", slug(name)),
+                                },
+                            ));
+                        } else {
+                            item.push(Inline::code(name));
+                        }
                     }
                     items.push(item);
                 }

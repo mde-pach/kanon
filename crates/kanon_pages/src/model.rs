@@ -238,6 +238,104 @@ impl NavItem {
     }
 }
 
+/// Every link in the site whose page or anchor does not exist, as `page: target`. The site
+/// Kanon builds has none; the shared features check it on every run.
+#[must_use]
+pub fn dangling_links(site: &Site) -> Vec<String> {
+    let anchors: std::collections::HashMap<&str, std::collections::HashSet<&str>> = site
+        .pages
+        .iter()
+        .map(|page| {
+            (
+                page.id.as_str(),
+                page.blocks.iter().filter_map(Block::id).collect(),
+            )
+        })
+        .collect();
+    let mut dangling = Vec::new();
+    for page in &site.pages {
+        let mut check = |target: &Target| {
+            let (on, anchor) = match target {
+                Target::Url { .. } => return,
+                Target::Anchor { anchor } => (page.id.as_str(), Some(anchor.as_str())),
+                Target::Page { page, anchor } => (page.as_str(), anchor.as_deref()),
+            };
+            let found = anchors
+                .get(on)
+                .is_some_and(|ids| anchor.is_none_or(|anchor| ids.contains(anchor)));
+            if !found {
+                dangling.push(format!("{}: {on}#{}", page.id, anchor.unwrap_or("")));
+            }
+        };
+        for block in &page.blocks {
+            block.visit_targets(&mut check);
+        }
+    }
+    dangling
+}
+
+impl Block {
+    /// The anchor the block can be linked at, if any.
+    fn id(&self) -> Option<&str> {
+        match self {
+            Self::Heading { id, .. }
+            | Self::Definition { id, .. }
+            | Self::Fixture { id, .. }
+            | Self::Decision { id, .. } => Some(id),
+            _ => None,
+        }
+    }
+
+    fn visit_targets(&self, check: &mut impl FnMut(&Target)) {
+        let mut lines = |items: &[Vec<Inline>]| {
+            for item in items {
+                visit_inlines(item, check);
+            }
+        };
+        match self {
+            Self::Heading { text, .. } => lines(std::slice::from_ref(text)),
+            Self::Decision { title, meta, .. } => {
+                lines(std::slice::from_ref(title));
+                lines(meta);
+            }
+            Self::Meta { items } | Self::Links { items } | Self::Definition { meta: items, .. } => {
+                lines(items);
+            }
+            Self::Fixture { meta, used_by, .. } => {
+                lines(meta);
+                lines(used_by);
+            }
+            Self::Steps { steps } => visit_steps(steps, check),
+            Self::Examples { rows, .. } => {
+                for row in rows {
+                    visit_steps(row, check);
+                }
+            }
+            Self::Markdown { .. } | Self::Label { .. } | Self::Api { .. } => {}
+        }
+    }
+}
+
+fn visit_steps(steps: &[StepLine], check: &mut impl FnMut(&Target)) {
+    for step in steps {
+        visit_inlines(&step.text, check);
+        if let Some(definition) = &step.definition {
+            check(&Target::Anchor {
+                anchor: definition.clone(),
+            });
+        }
+    }
+}
+
+fn visit_inlines(inlines: &[Inline], check: &mut impl FnMut(&Target)) {
+    for inline in inlines {
+        if let Inline::Link { text, target } = inline {
+            check(target);
+            visit_inlines(text, check);
+        }
+    }
+}
+
 /// The model's JSON Schema, from which each package generates its own types for the model.
 #[must_use]
 pub fn schema() -> String {
