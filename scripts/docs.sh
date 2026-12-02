@@ -24,15 +24,15 @@ cd "$work/kanon-py"
 uv venv --quiet --allow-existing --python 3.12 .venv
 uv pip install --quiet --python .venv/bin/python maturin --group docs
 VIRTUAL_ENV=$PWD/.venv .venv/bin/maturin develop --quiet
-.venv/bin/pytest compatibility -q --kanon-report "$root/.kanon/python.json"
+.venv/bin/pytest tests -q --kanon-report "$root/.kanon/python.json"
 
 echo "Running the shared features with kanon-ts"
 cd "$work/kanon-ts"
 bun install --silent
 (cd packages/core && bun run build:debug >/dev/null && bun run build:ts >/dev/null)
 for package in vitest jest vitepress; do (cd packages/$package && bun run build >/dev/null); done
-(cd packages/vitest && KANON_REPORT="$root/.kanon/typescript.json" bun run vitest run --config compatibility/vitest.config.ts)
+KANON_REPORT="$root/.kanon/typescript.json" bun run vitest run --config tests/vitest.config.ts
 
 cd "$root"
-"$work/kanon-py/.venv/bin/kanon" pages --strip core/ .kanon/python.json .kanon/typescript.json
+"$work/kanon-py/.venv/bin/kanon" pages --strip core/ kanon-py=.kanon/python.json kanon-ts=.kanon/typescript.json
 DISABLE_MKDOCS_2_WARNING=true "$work/kanon-py/.venv/bin/mkdocs" build --strict

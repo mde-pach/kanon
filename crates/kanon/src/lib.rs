@@ -35,9 +35,10 @@ enum Command {
     /// Write the documentation model from the reports of several test runs, such as a pytest
     /// run and a vitest run of the same project. Every run must have passed.
     Pages {
-        /// Run reports, as written by the test runners.
+        /// Run reports, as written by the test runners. `NAME=PATH` names the run: its step
+        /// definitions and fixtures are then shown under that name, such as `kanon-py=python.json`.
         #[arg(required = true)]
-        reports: Vec<Utf8PathBuf>,
+        reports: Vec<String>,
         /// Remove this prefix from the file paths in the reports, for runs made in a project
         /// that holds this one in a subfolder.
         #[arg(long)]
@@ -259,11 +260,15 @@ pub fn write_pages(cwd: &Utf8Path, report: &str) -> Result<Utf8PathBuf, String> 
 fn pages_from_reports(
     project: &Project,
     cwd: &Utf8Path,
-    paths: &[Utf8PathBuf],
+    reports: &[String],
     strip: Option<&str>,
 ) -> Outcome {
     let mut runs = Vec::new();
-    for path in paths {
+    for report in reports {
+        let (label, path) = match report.split_once('=') {
+            Some((label, path)) => (Some(label), Utf8Path::new(path)),
+            None => (None, Utf8Path::new(report.as_str())),
+        };
         let text = match std::fs::read_to_string(cwd.join(path)) {
             Ok(text) => text,
             Err(error) => return Outcome::error(format!("{path}: {error}")),
@@ -272,6 +277,9 @@ fn pages_from_reports(
             Ok(mut run) => {
                 if let Some(prefix) = strip {
                     strip_prefix(&mut run, prefix);
+                }
+                if let Some(label) = label {
+                    label_run(&mut run, label);
                 }
                 runs.push(run);
             }
@@ -292,6 +300,20 @@ fn pages_from_reports(
             stderr: String::new(),
         },
         Err(error) => Outcome::error(error),
+    }
+}
+
+/// Shows a run's step definitions and fixtures under `label`, the project that defines them.
+fn label_run(run: &mut Run, label: &str) {
+    for definition in &mut run.messages.step_definitions {
+        if let Some(uri) = &mut definition.source_reference.uri {
+            *uri = format!("{label}/{uri}");
+        }
+    }
+    for fixture in &mut run.fixtures {
+        if let Some(path) = &mut fixture.path {
+            *path = Utf8PathBuf::from(format!("{label}/{path}"));
+        }
     }
 }
 

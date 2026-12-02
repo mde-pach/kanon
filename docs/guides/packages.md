@@ -1,22 +1,22 @@
 # Packages
 
 The core does the checks and arranges the pages. A package connects it to a language's test
-runner and documentation tool. Each package has its own documentation.
+runner and documentation tool, and has its own documentation:
 
-## Python
+- [Kanon for Python](https://mde-pach.github.io/kanon-py/): `kanon` on PyPI, with the `kanon`
+  command, the pytest plugin, and an MkDocs plugin for Material for MkDocs.
+- [Kanon for TypeScript](https://mde-pach.github.io/kanon-ts/): `@kanon/vitest`,
+  `@kanon/jest`, `@kanon/vitepress`, and `@kanon/core` with the `kanon` command.
 
-[Kanon for Python](https://mde-pach.github.io/kanon-py/): the `kanon` command, the pytest
-plugin, and an MkDocs plugin for Material for MkDocs.
+Both packages pass the same scenarios, the [shared features](../../compatibility/features/README.md),
+each with its own step definitions. Python steps receive the values a step matched first, then
+fixtures by name; TypeScript steps receive the test's fixtures first, then the values.
 
-## TypeScript
+## A project in both languages
 
-[Kanon for TypeScript](https://mde-pach.github.io/kanon-ts/): `@kanon/vitest` for vitest,
-`@kanon/jest` for Jest, `@kanon/vitepress` for VitePress, and `@kanon/core`, the `kanon` command.
-
-## A project in both
-
-A project with a Python backend and a TypeScript frontend uses both packages on one
-`kanon.toml`. Each runner saves its run's report, and `kanon pages` joins them into one site:
+A project with a Python backend and a TypeScript frontend keeps one `kanon.toml`. Each runner
+saves its run's report, and `kanon pages` joins them into one site. Either package's `kanon`
+command does it: both run the same core.
 
 ```sh
 pytest --kanon-report .kanon/python.json

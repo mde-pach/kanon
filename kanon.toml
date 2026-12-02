@@ -3,4 +3,4 @@
 source = "."
 
 [docs]
-include = ["docs/guides"]
+include = ["docs/guides/packages.md", "docs/guides/configuration.md", "docs/guides/contributing.md"]

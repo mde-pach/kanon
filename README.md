@@ -53,17 +53,17 @@ Each folder of code keeps its scenarios in a `__tests__` folder next to it. Docu
 
 ### Two levels: a part alone, or a part with its neighbours
 
-A **unit** scenario checks one folder of code on its own: what it receives from other parts of the project is replaced by stand-ins. When it fails, the cause is in that folder.
+A **unit** scenario checks one folder of code on its own: the files directly in it, not its subfolders, which count as other folders. What it receives from other parts of the project is replaced by stand-ins, and it opens no network connection at all. When it fails, the cause is in that folder.
 
 An **integration** scenario checks the same folder working with the real code around it. When it fails, the cause is in how the parts fit together.
 
 Scenarios written at an entry point (a command, an HTTP route, a page) are integration scenarios that use the system the way its users do. They describe the system from the outside.
 
-Services the project does not run itself, such as an email provider, are always replaced. A test never depends on someone else's system being up.
+Services the project does not run itself, such as an email provider, are always replaced. Integration scenarios may connect only to the hosts the project runs, such as its database. A test never depends on someone else's system being up.
 
 ### Decision records: why the code is the way it is
 
-Code shows what a system does, never why it was built that way. A **decision record** is a short, dated note that answers one such question: what was decided, in what context, and what it costs. The common name for them is ADR, for *architecture decision record*. They live in `docs/decisions/`, written in the standard [MADR](https://adr.github.io/madr/) format, and a record is never rewritten: when a decision changes, a new record replaces it.
+Code shows what a system does, never why it was built that way. A **decision record** is a short, dated note that answers one such question: what was decided, in what context, and what it costs. The common name for them is ADR, for *architecture decision record*. They live in `docs/decisions/` by default, written in the standard [MADR](https://adr.github.io/madr/) format, and a record is never rewritten: when a decision changes, a new record replaces it.
 
 A decision on paper can be ignored. In Kanon, a decision is held true by the scenarios that show it in action. A scenario names the decision it implements with a tag, such as `@adr-0004`. From that link:
 
@@ -74,7 +74,7 @@ Source code never mentions a decision. Decisions change; references scattered in
 
 ### Doc comments: optional, but never wrong about the signature
 
-Functions and classes can carry the usual doc comments (Python docstrings, TSDoc). They are not required: a comment written only to satisfy a rule adds nothing. Where one exists, its parameters and return values are checked against the actual signature, so it can't describe arguments that no longer exist.
+Functions and classes can carry the usual doc comments (Python docstrings, TSDoc). They are not required: a comment written only to satisfy a rule adds nothing. Where one exists, it is checked against the actual signature, so it can't describe arguments that no longer exist: in Python its arguments, returns and raises sections, in TypeScript its `@param` names.
 
 ### Boundaries are checked, not described
 
@@ -95,5 +95,7 @@ Everything above becomes one browsable documentation for the project: what it do
 A single Rust core, in this repository, does the checks and arranges the pages. A package for
 each language connects it to the test runner and the documentation tool:
 
-- [Kanon for Python](https://mde-pach.github.io/kanon-py/): `kanon` on PyPI, for pytest and MkDocs.
-- [Kanon for TypeScript](https://mde-pach.github.io/kanon-ts/): `@kanon/vitest`, `@kanon/jest` and `@kanon/vitepress` on npm.
+- **Python**, with pytest and MkDocs: [getting started](https://mde-pach.github.io/kanon-py/docs/guides/getting-started/).
+- **TypeScript**, with vitest or Jest and VitePress: [getting started](https://mde-pach.github.io/kanon-ts/docs/guides/getting-started).
+
+[Packages](docs/guides/packages.md) covers a project that uses both.

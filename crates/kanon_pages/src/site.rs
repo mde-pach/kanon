@@ -972,7 +972,9 @@ impl<'a> Context<'a> {
                     let Some(stem) = path.file_stem() else {
                         continue;
                     };
-                    if stem == "__init__" {
+                    // A leading underscore marks a private module, as Python has it: `__init__`,
+                    // `__main__` and internal modules stay out of the API.
+                    if stem.starts_with('_') {
                         continue;
                     }
                     let mut parts = vec![stem];
@@ -1072,12 +1074,7 @@ impl<'a> Context<'a> {
             },
         ];
         let tag = format!("@adr-{:04}", record.number);
-        blocks.push(heading(
-            2,
-            "tagged",
-            vec![Inline::text(format!("Scenarios tagged {tag}"))],
-            true,
-        ));
+        let section = blocks.len();
         for page in &self.pages {
             let mut items = Vec::new();
             let folder = self.folders.get(&page.folder);
@@ -1120,6 +1117,18 @@ impl<'a> Context<'a> {
                 blocks.push(Block::Links { items });
             }
         }
+        // The section is shown only when a scenario carries the tag: a superseded record has none.
+        if blocks.len() > section {
+            blocks.insert(
+                section,
+                heading(
+                    2,
+                    "tagged",
+                    vec![Inline::text(format!("Scenarios tagged {tag}"))],
+                    true,
+                ),
+            );
+        }
         Page {
             id: record_id(self.project, record),
             title: record_heading(record),
@@ -1130,23 +1139,43 @@ impl<'a> Context<'a> {
 
     fn nav(&self, site: &Site) -> Vec<NavItem> {
         let mut nav = vec![NavItem::page("Home", "index")];
-        for folder in &self.project.configuration.docs.include {
-            let children: Vec<NavItem> = site
+        // Custom documents keep the order of `docs.include`: a folder's documents in name
+        // order, a file where it is listed. Each lands in the section named after its folder.
+        let mut sections: Vec<(String, Vec<NavItem>)> = Vec::new();
+        for entry in &self.project.configuration.docs.include {
+            let mut documents: Vec<&Page> = site
                 .pages
                 .iter()
                 .filter(|page| {
-                    page.kind == PageKind::Document && page.id.starts_with(folder.as_str())
+                    page.kind == PageKind::Document
+                        && (page.id == without_extension(entry)
+                            || page.id.starts_with(&format!("{entry}/")))
                 })
-                .map(|page| NavItem::page(&page.title, &page.id))
                 .collect();
-            if children.is_empty() {
-                continue;
+            documents.sort_by(|a, b| a.id.cmp(&b.id));
+            for page in documents {
+                let folder = Utf8Path::new(&page.id)
+                    .parent()
+                    .unwrap_or(Utf8Path::new(""));
+                let name = folder.file_name().unwrap_or("Documents");
+                let mut letters = name.chars();
+                let label: String = letters
+                    .next()
+                    .map_or_default(|first| first.to_uppercase().chain(letters).collect());
+                let item = NavItem::page(&page.title, &page.id);
+                if sections
+                    .iter()
+                    .any(|(_, items)| items.iter().any(|existing| existing.page == item.page))
+                {
+                    continue;
+                }
+                match sections.iter_mut().find(|(existing, _)| *existing == label) {
+                    Some((_, items)) => items.push(item),
+                    None => sections.push((label, vec![item])),
+                }
             }
-            let name = folder.file_name().unwrap_or(folder.as_str());
-            let mut letters = name.chars();
-            let label: String = letters
-                .next()
-                .map_or_default(|first| first.to_uppercase().chain(letters).collect());
+        }
+        for (label, children) in sections {
             nav.push(NavItem::section(label, children));
         }
         if !self.pages.is_empty() {
@@ -1167,7 +1196,7 @@ impl<'a> Context<'a> {
             nav.push(NavItem::section("Reference", reference));
         }
         if !self.records.is_empty() {
-            let mut children = vec![NavItem::page("Index", decisions_id(self.project))];
+            let mut children = vec![NavItem::page("Decisions", decisions_id(self.project))];
             for record in self.records {
                 let mut item =
                     NavItem::page(record_heading(record), record_id(self.project, record));
