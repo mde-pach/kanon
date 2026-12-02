@@ -166,10 +166,13 @@ pub fn build(
             markdown: context.code_page(page),
         });
     }
-    output.push(Page {
-        path: DECISIONS_PAGE.into(),
-        markdown: context.decisions_index(),
-    });
+    // A project with no decision records gets no Decisions section.
+    if !records.is_empty() {
+        output.push(Page {
+            path: DECISIONS_PAGE.into(),
+            markdown: context.decisions_index(),
+        });
+    }
     for record in records {
         output.push(Page {
             path: record_page(record),
@@ -1016,6 +1019,9 @@ impl<'a> Context<'a> {
                     );
                 }
             }
+        }
+        if self.records.is_empty() {
+            return out;
         }
         out.push_str("* Decisions\n");
         let _ = writeln!(out, "    * [Index]({DECISIONS_PAGE})");
