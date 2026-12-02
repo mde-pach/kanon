@@ -22,6 +22,9 @@ pub struct FixtureInfo {
     pub name: String,
     /// File defining it, relative to the project root. `None` for a library fixture.
     pub path: Option<Utf8PathBuf>,
+    /// The line its definition starts at, in that file.
+    #[serde(default)]
+    pub line: Option<u32>,
     /// The runner's scope: `function`, `module`, `session`, `test`, `file`, `worker`.
     pub scope: Option<String>,
     /// Fixtures it depends on, by name.

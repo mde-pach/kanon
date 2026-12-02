@@ -450,6 +450,29 @@
           ]
         },
         {
+          "title": "ImplementationBlock",
+          "description": "The code of a step definition or a fixture, without its doc comment, shown collapsed.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "implementation"
+            },
+            "language": {
+              "description": "`python` or `typescript`.",
+              "type": "string"
+            },
+            "code": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "language",
+            "code"
+          ]
+        },
+        {
           "title": "ApiBlock",
           "description": "The folder's API, rendered by the language's documentation tool.",
           "type": "object",

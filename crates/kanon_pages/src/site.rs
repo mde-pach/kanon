@@ -759,6 +759,16 @@ impl<'a> Context<'a> {
         }
     }
 
+    /// The code of the definition at `line` of `path`, read from the project.
+    fn implementation(&self, path: &str, line: u32) -> Option<Block> {
+        kanon_imports::definition_source(&self.project.root, path, line).map(|source| {
+            Block::Implementation {
+                language: source.language.into(),
+                code: source.code,
+            }
+        })
+    }
+
     fn feature_level(&self, uri: &str) -> Option<Level> {
         self.project
             .files
@@ -1653,7 +1663,7 @@ impl<'a> Context<'a> {
             blocks.push(Block::Paragraph {
                 text: joined(
                     "Step definitions:",
-                    vec![link("Steps", Target::page(steps, None))],
+                    vec![link("Step definitions", Target::page(steps, None))],
                 ),
             });
         }
@@ -1725,10 +1735,16 @@ impl<'a> Context<'a> {
                 meta: items,
                 doc: info.and_then(|info| info.doc.clone()),
             });
+            if let (Some(uri), Some(location)) = (
+                &definition.source_reference.uri,
+                definition.source_reference.location,
+            ) {
+                blocks.extend(self.implementation(uri, location.line));
+            }
         }
         Page {
             id: id.to_owned(),
-            title: "Steps".into(),
+            title: "Step definitions".into(),
             kind: PageKind::Steps,
             source: None,
             blocks,
@@ -1750,6 +1766,9 @@ impl<'a> Context<'a> {
         let mut blocks = vec![meta(items)];
         if let Some(doc) = &fixture.doc {
             blocks.push(markdown(doc));
+        }
+        if let (Some(path), Some(line)) = (&fixture.path, fixture.line) {
+            blocks.extend(self.implementation(path.as_str(), line));
         }
         let folder = fixture.path.as_ref().map_or_else(Utf8PathBuf::new, |path| {
             self.definition_folder(path.as_str())
@@ -1785,7 +1804,20 @@ impl<'a> Context<'a> {
                 });
             }
         }
-        for (key, (page, anchor)) in &self.step_places {
+        // In file order, so the page is the same from one run to the next.
+        let mut places: Vec<(&&str, &(String, String))> = self.step_places.iter().collect();
+        places.sort_by_key(|(key, _)| {
+            self.step_definitions.get(**key).map(|definition| {
+                (
+                    definition.source_reference.uri.clone().unwrap_or_default(),
+                    definition
+                        .source_reference
+                        .location
+                        .map_or(0, |location| location.line),
+                )
+            })
+        });
+        for (key, (page, anchor)) in places {
             let Some(info) = self.step_infos.get(key) else {
                 continue;
             };
@@ -1802,7 +1834,7 @@ impl<'a> Context<'a> {
                         ],
                         Target::page(page, Some(anchor.clone())),
                     )],
-                    summary: Some("a step".into()),
+                    summary: Some("a step definition".into()),
                 });
             }
         }
@@ -2074,7 +2106,7 @@ impl<'a> Context<'a> {
         let steps_item = |folder: &Utf8Path| {
             self.step_pages
                 .get(folder)
-                .map(|id| NavItem::page("Steps", id))
+                .map(|id| NavItem::page("Step definitions", id))
         };
         reference.children = nest_folders(&folders, None, &|folder| {
             let title = self
@@ -2086,8 +2118,10 @@ impl<'a> Context<'a> {
         });
         for (folder, id) in &self.step_pages {
             if !folders.contains(folder) {
-                let title = shown_path(folder)
-                    .map_or_else(|| "Steps".into(), |path| format!("Steps of {path}"));
+                let title = shown_path(folder).map_or_else(
+                    || "Step definitions".into(),
+                    |path| format!("Step definitions of {path}"),
+                );
                 reference.children.push(NavItem::page(title, id));
             }
         }

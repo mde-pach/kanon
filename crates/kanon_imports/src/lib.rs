@@ -2,7 +2,10 @@
 //! steps call only code from their own folder.
 
 mod python;
+mod source;
 mod typescript;
+
+pub use source::{Source, definition_source};
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;

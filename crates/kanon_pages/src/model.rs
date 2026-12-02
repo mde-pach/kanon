@@ -131,6 +131,13 @@ pub enum Block {
         meta: Vec<Vec<Inline>>,
         doc: Option<String>,
     },
+    /// The code of a step definition or a fixture, without its doc comment, shown collapsed.
+    #[schemars(title = "ImplementationBlock")]
+    Implementation {
+        /// `python` or `typescript`.
+        language: String,
+        code: String,
+    },
     /// The folder's API, rendered by the language's documentation tool.
     #[schemars(title = "ApiBlock")]
     Api { modules: Vec<ApiModule> },
@@ -369,7 +376,8 @@ impl Block {
             Self::Markdown { .. }
             | Self::Label { .. }
             | Self::Api { .. }
-            | Self::Examples { .. } => {}
+            | Self::Examples { .. }
+            | Self::Implementation { .. } => {}
         }
     }
 }

@@ -120,7 +120,7 @@ Feature: Pages come only from a passing run
       """
 
   @adr-0014 @fixtures
-  Scenario: A Feature says how it is tested, from its fixtures' doc comments
+  Scenario: A Feature says how it is tested, from its fixtures' doc comments and code
     Given a fixture "basket" in "src/shop/__tests__/unit" documented "A new, empty basket. It has no owner."
     And a step definition "an empty basket" in "src/shop/__tests__/unit" that uses the fixture "basket"
     And the file "src/shop/__tests__/unit/basket.feature":
@@ -137,6 +137,8 @@ Feature: Pages come only from a passing run
       - basket: A new, empty basket.
       """
     And the page "basket" shows the text "A new, empty basket. It has no owner."
+    And the step definition "an empty basket" shows its code, without its doc comment
+    And the page "basket" shows its code, without its doc comment
 
   @adr-0012
   Scenario: The documentation site shows the pages
