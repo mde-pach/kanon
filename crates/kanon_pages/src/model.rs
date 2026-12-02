@@ -52,6 +52,7 @@ pub enum PageKind {
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Block {
     /// A heading. `toc` is false for headings the page's table of contents leaves out.
+    #[schemars(title = "HeadingBlock")]
     Heading {
         level: u8,
         id: String,
@@ -59,20 +60,26 @@ pub enum Block {
         toc: bool,
     },
     /// One line of facts, shown smaller than the text, its items separated by " · ".
+    #[schemars(title = "MetaBlock")]
     Meta { items: Vec<Vec<Inline>> },
     /// Hand-written Markdown (a README, a custom document, a record's body, a doc comment,
     /// a Feature's description), included as written.
+    #[schemars(title = "MarkdownBlock")]
     Markdown { text: String },
     /// A short label above a list of steps, such as "Background".
+    #[schemars(title = "LabelBlock")]
     Label { text: String },
     /// Steps, one per line.
+    #[schemars(title = "StepsBlock")]
     Steps { steps: Vec<StepLine> },
     /// One Examples block of a Scenario Outline, collapsed, with each row written out.
+    #[schemars(title = "ExamplesBlock")]
     Examples {
         title: String,
         rows: Vec<Vec<StepLine>>,
     },
     /// A step definition, in the Steps section.
+    #[schemars(title = "DefinitionBlock")]
     Definition {
         id: String,
         keyword: String,
@@ -81,6 +88,7 @@ pub enum Block {
         doc: Option<String>,
     },
     /// A fixture, in the Fixtures section.
+    #[schemars(title = "FixtureBlock")]
     Fixture {
         id: String,
         name: String,
@@ -89,8 +97,10 @@ pub enum Block {
         used_by: Vec<Vec<Inline>>,
     },
     /// The folder's API, rendered by the language's documentation tool.
+    #[schemars(title = "ApiBlock")]
     Api { modules: Vec<ApiModule> },
     /// One entry of the decision list.
+    #[schemars(title = "DecisionBlock")]
     Decision {
         id: String,
         title: Vec<Inline>,
@@ -99,6 +109,7 @@ pub enum Block {
         superseded: bool,
     },
     /// A list of links, such as the scenarios tagged with a decision.
+    #[schemars(title = "LinksBlock")]
     Links { items: Vec<Vec<Inline>> },
 }
 
@@ -128,37 +139,31 @@ pub struct StepLine {
 #[derive(Clone, Debug, Deserialize, Serialize, JsonSchema, PartialEq, Eq)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum StepArgument {
+    #[schemars(title = "DocStringArgument")]
     DocString {
         content: String,
         media_type: Option<String>,
     },
-    DataTable {
-        rows: Vec<Vec<String>>,
-    },
+    #[schemars(title = "DataTableArgument")]
+    DataTable { rows: Vec<Vec<String>> },
 }
 
 /// A piece of text in a line.
 #[derive(Clone, Debug, Deserialize, Serialize, JsonSchema, PartialEq, Eq)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Inline {
-    Text {
-        text: String,
-    },
-    Code {
-        text: String,
-    },
+    #[schemars(title = "TextInline")]
+    Text { text: String },
+    #[schemars(title = "CodeInline")]
+    Code { text: String },
     /// A value a step matched, shown emphasised.
-    Value {
-        text: String,
-    },
+    #[schemars(title = "ValueInline")]
+    Value { text: String },
     /// A Scenario Outline's `<column>`.
-    Placeholder {
-        name: String,
-    },
-    Link {
-        text: Vec<Inline>,
-        target: Target,
-    },
+    #[schemars(title = "PlaceholderInline")]
+    Placeholder { name: String },
+    #[schemars(title = "LinkInline")]
+    Link { text: Vec<Inline>, target: Target },
 }
 
 /// Where a link goes.
@@ -166,13 +171,16 @@ pub enum Inline {
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Target {
     /// Another page, or a place on it.
+    #[schemars(title = "PageTarget")]
     Page {
         page: String,
         anchor: Option<String>,
     },
     /// A place on the same page.
+    #[schemars(title = "AnchorTarget")]
     Anchor { anchor: String },
     /// Another site.
+    #[schemars(title = "UrlTarget")]
     Url { url: String },
 }
 

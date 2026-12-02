@@ -95,6 +95,7 @@
       "description": "A block of a page, in reading order.",
       "oneOf": [
         {
+          "title": "HeadingBlock",
           "description": "A heading. `toc` is false for headings the page's table of contents leaves out.",
           "type": "object",
           "properties": {
@@ -130,6 +131,7 @@
           ]
         },
         {
+          "title": "MetaBlock",
           "description": "One line of facts, shown smaller than the text, its items separated by \" · \".",
           "type": "object",
           "properties": {
@@ -153,6 +155,7 @@
           ]
         },
         {
+          "title": "MarkdownBlock",
           "description": "Hand-written Markdown (a README, a custom document, a record's body, a doc comment,\na Feature's description), included as written.",
           "type": "object",
           "properties": {
@@ -170,6 +173,7 @@
           ]
         },
         {
+          "title": "LabelBlock",
           "description": "A short label above a list of steps, such as \"Background\".",
           "type": "object",
           "properties": {
@@ -187,6 +191,7 @@
           ]
         },
         {
+          "title": "StepsBlock",
           "description": "Steps, one per line.",
           "type": "object",
           "properties": {
@@ -207,6 +212,7 @@
           ]
         },
         {
+          "title": "ExamplesBlock",
           "description": "One Examples block of a Scenario Outline, collapsed, with each row written out.",
           "type": "object",
           "properties": {
@@ -234,6 +240,7 @@
           ]
         },
         {
+          "title": "DefinitionBlock",
           "description": "A step definition, in the Steps section.",
           "type": "object",
           "properties": {
@@ -275,6 +282,7 @@
           ]
         },
         {
+          "title": "FixtureBlock",
           "description": "A fixture, in the Fixtures section.",
           "type": "object",
           "properties": {
@@ -322,6 +330,7 @@
           ]
         },
         {
+          "title": "ApiBlock",
           "description": "The folder's API, rendered by the language's documentation tool.",
           "type": "object",
           "properties": {
@@ -342,6 +351,7 @@
           ]
         },
         {
+          "title": "DecisionBlock",
           "description": "One entry of the decision list.",
           "type": "object",
           "properties": {
@@ -386,6 +396,7 @@
           ]
         },
         {
+          "title": "LinksBlock",
           "description": "A list of links, such as the scenarios tagged with a decision.",
           "type": "object",
           "properties": {
@@ -414,6 +425,7 @@
       "description": "A piece of text in a line.",
       "oneOf": [
         {
+          "title": "TextInline",
           "type": "object",
           "properties": {
             "type": {
@@ -430,6 +442,7 @@
           ]
         },
         {
+          "title": "CodeInline",
           "type": "object",
           "properties": {
             "type": {
@@ -446,6 +459,7 @@
           ]
         },
         {
+          "title": "ValueInline",
           "description": "A value a step matched, shown emphasised.",
           "type": "object",
           "properties": {
@@ -463,6 +477,7 @@
           ]
         },
         {
+          "title": "PlaceholderInline",
           "description": "A Scenario Outline's `<column>`.",
           "type": "object",
           "properties": {
@@ -480,6 +495,7 @@
           ]
         },
         {
+          "title": "LinkInline",
           "type": "object",
           "properties": {
             "type": {
@@ -508,6 +524,7 @@
       "description": "Where a link goes.",
       "oneOf": [
         {
+          "title": "PageTarget",
           "description": "Another page, or a place on it.",
           "type": "object",
           "properties": {
@@ -531,6 +548,7 @@
           ]
         },
         {
+          "title": "AnchorTarget",
           "description": "A place on the same page.",
           "type": "object",
           "properties": {
@@ -548,6 +566,7 @@
           ]
         },
         {
+          "title": "UrlTarget",
           "description": "Another site.",
           "type": "object",
           "properties": {
@@ -607,6 +626,7 @@
       "description": "A step's doc string or data table.",
       "oneOf": [
         {
+          "title": "DocStringArgument",
           "type": "object",
           "properties": {
             "type": {
@@ -629,6 +649,7 @@
           ]
         },
         {
+          "title": "DataTableArgument",
           "type": "object",
           "properties": {
             "type": {
