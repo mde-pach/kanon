@@ -1,12 +1,12 @@
-# Kanon's own repository
+# Kanon's own repositories
 
-One repository, with a Rust core and a wrapper in each host language. *Decided.* The names below are also decided: the owner approved the layout, then the renames suggested by the naming research.
+A core repository and one repository per language (ADR-0011, which supersedes ADR-0008). *Decided.* The names below are also decided: the owner approved the layout, then the renames suggested by the naming research.
 
 ## Layout
 
 ```
-kanon/
-  Cargo.toml                 one Cargo workspace (virtual manifest, members = ["crates/*", "bindings/*"])
+kanon/                       the core
+  Cargo.toml                 one Cargo workspace (virtual manifest, members = ["crates/*"])
   crates/
     kanon/                   the `kanon` command (`kanon check`, `kanon baseline`)
     kanon_configuration/     configuration, folders, test levels, entry points
@@ -15,15 +15,22 @@ kanon/
     kanon_gherkin/           receives parsed scenarios as Cucumber Messages (GherkinDocument, Pickles)
     kanon_pages/             the generated Markdown pages
     kanon_diagnostics/       errors, messages, baseline
-  bindings/
-    python/                  PyO3 + maturin; publishes `kanon` (CLI + pytest plugin via the pytest11 entry point)
-    node/                    napi-rs binding; publishes `@kanon/core`
-  packages/
-    vitest/                  plain TypeScript; publishes `@kanon/vitest`
-    jest/                    plain TypeScript; publishes `@kanon/jest`
   compatibility/
     features/                shared .feature files (with expected results) every wrapper must pass
-  docs/decisions/            Kanon's own MADR records (Kanon documents itself)
+  docs/decisions/            Kanon's own MADR records
+
+kanon-py/                    PyO3 + maturin; publishes `kanon` (CLI + pytest plugin via the pytest11 entry point)
+  core/                      the core, as a Git submodule at a pinned commit
+  src/                       the binding crate
+  python/kanon/              the Python package
+  compatibility/             step definitions that run the core's shared features
+
+kanon-ts/
+  core/                      the core, as a Git submodule at a pinned commit
+  packages/
+    core/                    napi-rs binding; publishes `@kanon/core`
+    vitest/                  plain TypeScript; publishes `@kanon/vitest`
+    jest/                    plain TypeScript; publishes `@kanon/jest`
 ```
 
 **Published names.** *Decided.*

@@ -291,7 +291,7 @@ mod tests {
         let root = Utf8Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let (records, diagnostics) = read_records(&root, "docs/decisions".into());
         assert_eq!(diagnostics, []);
-        assert_eq!(records.len(), 10);
+        assert_eq!(records.len(), 11);
         assert!(records.iter().all(|record| record.chosen_option.is_some()));
     }
 }

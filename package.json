@@ -1,8 +1,0 @@
-{
-  "name": "kanon-workspace",
-  "private": true,
-  "workspaces": [
-    "bindings/node",
-    "packages/*"
-  ]
-}

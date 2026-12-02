@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/*", "bindings/*"]
+members = ["crates/*"]
 resolver = "3"
 
 [workspace.package]
@@ -9,7 +9,6 @@ rust-version = "1.98"
 publish = false
 
 [workspace.dependencies]
-kanon = { path = "crates/kanon" }
 kanon_configuration = { path = "crates/kanon_configuration" }
 kanon_decisions = { path = "crates/kanon_decisions" }
 kanon_diagnostics = { path = "crates/kanon_diagnostics" }
@@ -20,16 +19,12 @@ kanon_pages = { path = "crates/kanon_pages" }
 camino = { version = "1.2.6", features = ["serde1"] }
 clap = { version = "4.6.10", features = ["derive"] }
 ignore = "0.4.35"
-napi = "3.16.3"
-napi-build = "2.7.0"
-napi-derive = "3.7.2"
 oxc_allocator = "0.161.0"
 oxc_ast = "0.161.0"
 oxc_parser = "0.161.0"
 oxc_resolver = "11.24.3"
 oxc_span = "0.161.0"
 pulldown-cmark = { version = "0.13.6", default-features = false }
-pyo3 = "0.30.1"
 regex = "1.13.2"
 # Astral publishes Ruff's parser as an internal component crate with no stability promise: pin it exactly.
 ruff_python_ast = "=0.0.23"

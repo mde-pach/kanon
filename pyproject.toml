@@ -1,3 +1,0 @@
-# Settings for the tools Kanon runs on its own Python code. The package itself is in bindings/python.
-[tool.pydoclint]
-style = "google"

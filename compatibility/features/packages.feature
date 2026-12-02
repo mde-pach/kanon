@@ -1,6 +1,6 @@
 Feature: Packages
 
-  @adr-0008
+  @adr-0011
   Scenario: One core checks Python and TypeScript alike
     Given a project
     And the file "src/shop/__tests__/unit/cart_steps.py":

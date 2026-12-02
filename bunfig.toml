@@ -1,5 +1,0 @@
-[install]
-# Like Yarn's quarantine: install no version published less than a day ago.
-minimumReleaseAge = 86400
-# Packages at the root node_modules, as the samples and Jest preset expect.
-linker = "hoisted"
