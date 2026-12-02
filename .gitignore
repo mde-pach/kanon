@@ -1,3 +1,7 @@
 /target/
 /.kanon/
 /site/
+# Left by local package builds; never part of the core.
+node_modules/
+__pycache__/
+.venv/
