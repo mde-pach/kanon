@@ -31,7 +31,7 @@ cd "$work/kanon-ts"
 bun install --silent
 (cd packages/core && bun run build:debug >/dev/null && bun run build:ts >/dev/null)
 for package in vitest jest vitepress; do (cd packages/$package && bun run build >/dev/null); done
-KANON_REPORT="$root/.kanon/typescript.json" bun run vitest run --config tests/vitest.config.ts
+KANON_REPORT="$root/.kanon/typescript.json" bun run vitest run --config tests/vitest.config.mts
 
 cd "$root"
 "$work/kanon-py/.venv/bin/kanon" pages --strip core/ kanon-py=.kanon/python.json kanon-ts=.kanon/typescript.json
