@@ -19,3 +19,19 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo test --locked --workspace
+
+  # The shared features through kanon-py and kanon-ts, against this commit of the core,
+  # and Kanon's checks on the core.
+  packages:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: astral-sh/setup-uv@v10.4.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+      - run: scripts/docs.sh
+      - name: Kanon's checks on the core
+        run: target/kanon-packages/kanon-py/.venv/bin/kanon check

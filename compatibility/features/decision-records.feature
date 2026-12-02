@@ -84,3 +84,21 @@ Feature: Decision records
       src/shop/__tests__/unit/cart.feature:1: unknown-decision-tag: @adr-0001 names no recorded decision.
       Found 2 violations.
       """
+
+  @adr-0013
+  Scenario: Records in the folder the configuration names
+    Given the file "kanon.toml":
+      """
+      decisions = "spec/decisions"
+      """
+    And the file "spec/decisions/0001-carts-start-empty.md":
+      """
+      ---
+      status: accepted
+      date: 2026-12-01
+      ---
+
+      # Carts start empty
+      """
+    When I run "kanon check"
+    Then the output is empty

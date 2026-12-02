@@ -67,6 +67,7 @@ Feature: Pages come only from a passing run
       """
     And the page "docs/decisions/0001-carts-start-empty" lists the scenario "A new cart is empty" from "shop"
 
+  @adr-0012
   Scenario: The documentation site shows the pages
     Given the file "src/shop/__tests__/unit/cart.feature":
       """

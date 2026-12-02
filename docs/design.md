@@ -8,7 +8,7 @@ Each rule carries one of three marks:
 - **Decided by Claude at the owner's request**: the owner asked Claude to choose. It can be reversed.
 - **Draft**: written by Claude for review, not agreed.
 
-Nothing here is implemented yet. This file is the reference specification. `repository-layout.md` covers how Kanon itself is built.
+This file is the reference specification. Decisions recorded since it was written are in `docs/decisions/`; where the two differ, the records win. `repository-layout.md` covers Kanon's repositories and names.
 
 ## Purpose and scope
 
@@ -117,7 +117,7 @@ docs/guides/                          custom documents, declared in the configur
 | `.feature` files may appear at any level | Decided |
 | Every `.feature` file in a `__tests__` folder is collected and run, with no registration file | Draft |
 | Outgoing-service adapters go under an `external/` folder | Draft |
-| Decision records go in `docs/decisions/` | Decided by Claude at the owner's request |
+| Decision records go in `docs/decisions/`, or the folder the configuration names | Decided (ADR-0013) |
 | Custom documents go in folders the configuration declares | Decided |
 
 ## Test levels
@@ -241,7 +241,7 @@ Rule names and error messages are settled as cases arise. *Decided.*
 
 ## Generated pages
 
-The framework arranges Markdown pages from the project's files and renders their parts with existing tools. Pages are generated only from a run in which every scenario passes. MkDocs with the Material theme and mkdocstrings is the first adapter; Sphinx and TypeDoc come later. *Decided.* The pages below were reviewed on the mockup (`mockup/` in this bundle). *Decided.*
+The framework arranges Markdown pages from the project's files and renders their parts with existing tools. Pages are generated only from a run in which every scenario passes. The core arranges the pages as a model, `pages.json`, and each package renders it with its language's tools: MkDocs with the Material theme and mkdocstrings for Python, VitePress with TypeDoc for TypeScript (ADR-0012). *Decided.* The pages below were reviewed on the mockup (`mockup/` in this bundle). *Decided.*
 
 ```text
 Home                the project's README.md, or docs/index.md when it exists
@@ -314,8 +314,10 @@ name = "HTTP API"
 path = "src/lending/api"
 interface_docs = "/docs"               # e.g. FastAPI's own page, linked from the docs
 
+decisions = "docs/decisions"           # optional: the decision records' folder (ADR-0013)
+
 [docs]
-output = "docs/generated"
+output = ".kanon"                      # where the page model, pages.json, is written
 include = ["docs/guides"]              # custom documents, included as written
 ```
 
@@ -332,7 +334,7 @@ Everything else has a default and is derived from the layout. No option changes 
 
 ## Packaging and implementation
 
-**One repository, with a Rust core and a wrapper in each host language.** *Decided.* This settles the earlier open question "one implementation or two": anything that reads the project without running it is written once, in Rust.
+**A Rust core, and a package in each host language, each in its own repository (ADR-0011, superseding ADR-0008).** *Decided.* This settles the earlier open question "one implementation or two": anything that reads the project without running it is written once, in Rust.
 
 - **Rust core (static work):**
     - configuration and project discovery;
@@ -341,8 +343,8 @@ Everything else has a default and is derived from the layout. No option changes 
     - decision records and `@adr-` tags;
     - link checks;
     - diagnostics and the baseline;
-    - arranging the generated Markdown pages;
-    - the `kanon check` and `kanon baseline` commands.
+    - arranging the pages as a model (ADR-0012);
+    - the `kanon check`, `kanon baseline` and `kanon pages` commands.
 
     The core reads scenarios as Cucumber Messages produced by the official parser in the wrapper; it never parses Gherkin itself.
 
@@ -352,15 +354,16 @@ Everything else has a default and is derived from the layout. No option changes 
     - the Cucumber Expressions parser for pytest-bdd;
     - block network (pytest-socket);
     - per-test coverage for unit isolation;
-    - the hand-off of mkdocstrings output.
+    - the MkDocs plugin that renders the pages.
 - **Node wrapper (napi-rs):** the binding to the core, plus the Gherkin port shared by the runner packages.
 - **Both wrappers** parse `.feature` files with Cucumber's official parser and hand the Cucumber Messages to the core.
 - **Runner packages (plain TypeScript):** vitest and Jest integration, block network, and V8 coverage for unit isolation.
+- **`@kanon/vitepress`:** renders the pages for VitePress, with TypeDoc for the API.
 - **Doc comments:** pydoclint and eslint-plugin-jsdoc, configured by the framework.
 
-**Shared by every wrapper:** the configuration format, the meaning of every rule, and the Markdown layout. A shared set of `.feature` files with expected results runs against every wrapper. *Draft.*
+**Shared by every wrapper:** the configuration format, the meaning of every rule, and the page model. A shared set of `.feature` files with expected results runs against every wrapper. *Draft.*
 
-The folder layout, crate names and package names are in `repository-layout.md`.
+The repositories and the conventions for naming their parts are in `repository-layout.md`.
 
 ## Open questions
 

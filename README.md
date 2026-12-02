@@ -92,9 +92,8 @@ Everything above becomes one browsable documentation for the project: what it do
 
 ## Packages
 
-A single Rust core, in this repository, does the checks and builds the pages. Each package below connects it to a test runner.
+A single Rust core, in this repository, does the checks and arranges the pages. A package for
+each language connects it to the test runner and the documentation tool:
 
-- `kanon` on PyPI, from [kanon-py](https://github.com/mde-pach/kanon-py): Python projects using pytest. It includes the `kanon` command and the pytest plugin.
-- `@kanon/vitest` on npm, from [kanon-ts](https://github.com/mde-pach/kanon-ts): TypeScript projects using vitest.
-- `@kanon/jest` on npm, from kanon-ts: TypeScript projects using Jest.
-- `@kanon/core` on npm, from kanon-ts: the native core that both TypeScript packages install.
+- [Kanon for Python](https://mde-pach.github.io/kanon-py/): `kanon` on PyPI, for pytest and MkDocs.
+- [Kanon for TypeScript](https://mde-pach.github.io/kanon-ts/): `@kanon/vitest`, `@kanon/jest` and `@kanon/vitepress` on npm.
