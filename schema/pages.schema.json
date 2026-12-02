@@ -1,0 +1,710 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Site",
+  "description": "The whole site.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "description": "Version of this format. It changes when the model changes in a way renderers must follow.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Page"
+      }
+    },
+    "nav": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/NavItem"
+      }
+    }
+  },
+  "required": [
+    "format",
+    "pages",
+    "nav"
+  ],
+  "$defs": {
+    "Page": {
+      "description": "One page.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The page's path without extension, relative to the site root: `index`, `docs/guide`,\n`src/shop/index`, `docs/decisions/0001-carts-start-empty`. Hand-written pages keep the\npath of their source file, so their relative links keep working.",
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/PageKind"
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Block"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "kind",
+        "blocks"
+      ]
+    },
+    "PageKind": {
+      "oneOf": [
+        {
+          "description": "The project's README, or `docs/index.md`.",
+          "type": "string",
+          "const": "home"
+        },
+        {
+          "description": "A custom document, included as written.",
+          "type": "string",
+          "const": "document"
+        },
+        {
+          "description": "A declared entry point.",
+          "type": "string",
+          "const": "entry_point"
+        },
+        {
+          "description": "A folder in the Code reference.",
+          "type": "string",
+          "const": "folder"
+        },
+        {
+          "description": "The list of decision records.",
+          "type": "string",
+          "const": "decisions"
+        },
+        {
+          "description": "One decision record.",
+          "type": "string",
+          "const": "decision"
+        }
+      ]
+    },
+    "Block": {
+      "description": "A block of a page, in reading order.",
+      "oneOf": [
+        {
+          "description": "A heading. `toc` is false for headings the page's table of contents leaves out.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "heading"
+            },
+            "level": {
+              "type": "integer",
+              "format": "uint8",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "id": {
+              "type": "string"
+            },
+            "text": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Inline"
+              }
+            },
+            "toc": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "level",
+            "id",
+            "text",
+            "toc"
+          ]
+        },
+        {
+          "description": "One line of facts, shown smaller than the text, its items separated by \" · \".",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "meta"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Inline"
+                }
+              }
+            }
+          },
+          "required": [
+            "type",
+            "items"
+          ]
+        },
+        {
+          "description": "Hand-written Markdown (a README, a custom document, a record's body, a doc comment,\na Feature's description), included as written.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "markdown"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "text"
+          ]
+        },
+        {
+          "description": "A short label above a list of steps, such as \"Background\".",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "label"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "text"
+          ]
+        },
+        {
+          "description": "Steps, one per line.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "steps"
+            },
+            "steps": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/StepLine"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "steps"
+          ]
+        },
+        {
+          "description": "One Examples block of a Scenario Outline, collapsed, with each row written out.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "examples"
+            },
+            "title": {
+              "type": "string"
+            },
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/StepLine"
+                }
+              }
+            }
+          },
+          "required": [
+            "type",
+            "title",
+            "rows"
+          ]
+        },
+        {
+          "description": "A step definition, in the Steps section.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "definition"
+            },
+            "id": {
+              "type": "string"
+            },
+            "keyword": {
+              "type": "string"
+            },
+            "expression": {
+              "type": "string"
+            },
+            "meta": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Inline"
+                }
+              }
+            },
+            "doc": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "keyword",
+            "expression",
+            "meta"
+          ]
+        },
+        {
+          "description": "A fixture, in the Fixtures section.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "fixture"
+            },
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "meta": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Inline"
+                }
+              }
+            },
+            "doc": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "used_by": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Inline"
+                }
+              }
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "name",
+            "meta",
+            "used_by"
+          ]
+        },
+        {
+          "description": "The folder's API, rendered by the language's documentation tool.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "api"
+            },
+            "modules": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ApiModule"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "modules"
+          ]
+        },
+        {
+          "description": "One entry of the decision list.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "decision"
+            },
+            "id": {
+              "type": "string"
+            },
+            "title": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Inline"
+              }
+            },
+            "meta": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Inline"
+                }
+              }
+            },
+            "summary": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "superseded": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "title",
+            "meta",
+            "superseded"
+          ]
+        },
+        {
+          "description": "A list of links, such as the scenarios tagged with a decision.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "links"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Inline"
+                }
+              }
+            }
+          },
+          "required": [
+            "type",
+            "items"
+          ]
+        }
+      ]
+    },
+    "Inline": {
+      "description": "A piece of text in a line.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "text"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "text"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "code"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "text"
+          ]
+        },
+        {
+          "description": "A value a step matched, shown emphasised.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "value"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "text"
+          ]
+        },
+        {
+          "description": "A Scenario Outline's `<column>`.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "placeholder"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "name"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "link"
+            },
+            "text": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Inline"
+              }
+            },
+            "target": {
+              "$ref": "#/$defs/Target"
+            }
+          },
+          "required": [
+            "type",
+            "text",
+            "target"
+          ]
+        }
+      ]
+    },
+    "Target": {
+      "description": "Where a link goes.",
+      "oneOf": [
+        {
+          "description": "Another page, or a place on it.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "page"
+            },
+            "page": {
+              "type": "string"
+            },
+            "anchor": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "page"
+          ]
+        },
+        {
+          "description": "A place on the same page.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "anchor"
+            },
+            "anchor": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "anchor"
+          ]
+        },
+        {
+          "description": "Another site.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "url"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "url"
+          ]
+        }
+      ]
+    },
+    "StepLine": {
+      "description": "One step of a scenario.",
+      "type": "object",
+      "properties": {
+        "keyword": {
+          "description": "The keyword as written: `Given`, `And`, `Soit`.",
+          "type": "string"
+        },
+        "text": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Inline"
+          }
+        },
+        "definition": {
+          "description": "The anchor of its definition in the Steps section, when it has one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "argument": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StepArgument"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "keyword",
+        "text"
+      ]
+    },
+    "StepArgument": {
+      "description": "A step's doc string or data table.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "doc_string"
+            },
+            "content": {
+              "type": "string"
+            },
+            "media_type": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "content"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "data_table"
+            },
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "required": [
+            "type",
+            "rows"
+          ]
+        }
+      ]
+    },
+    "ApiModule": {
+      "description": "A module or file whose doc comments the API section shows.",
+      "type": "object",
+      "properties": {
+        "language": {
+          "description": "`python` or `typescript`.",
+          "type": "string"
+        },
+        "name": {
+          "description": "The Python module (`shop.cart`) or the file, relative to the project root.",
+          "type": "string"
+        },
+        "path": {
+          "description": "The file, relative to the project root.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "language",
+        "name",
+        "path"
+      ]
+    },
+    "NavItem": {
+      "description": "The navigation: sections and pages, in order.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "page": {
+          "description": "The page it opens, if any; a section without one only groups its children.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NavItem"
+          }
+        },
+        "muted": {
+          "description": "Shown greyed out, as superseded decision records are.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "title",
+        "children",
+        "muted"
+      ]
+    }
+  }
+}

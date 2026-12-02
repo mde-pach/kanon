@@ -2,7 +2,7 @@
 
 Kanon is three repositories: this core, [kanon-py](https://github.com/mde-pach/kanon-py) and
 [kanon-ts](https://github.com/mde-pach/kanon-ts). The [repositories and names](https://github.com/mde-pach/kanon/blob/main/docs/repository-layout.md)
-page explains what goes where.
+page, in the repository, explains what goes where.
 
 ## The core
 
@@ -24,7 +24,7 @@ git add core
 
 ## Decisions
 
-Decision records are in `docs/decisions/`, in MADR 4.0. Only accepted decisions are
+Decision records are in `docs/decisions/`, in [MADR](https://adr.github.io/madr/). Only accepted decisions are
 recorded. A record is never edited after it is recorded, except to mark it superseded by a
 newer one, and every record not superseded is tagged by at least one scenario.
 
@@ -32,6 +32,7 @@ newer one, and every record not superseded is tagged by at least one scenario.
 
 This site is built from the runs of both packages. `scripts/docs.sh` clones kanon-py and
 kanon-ts, runs the shared features through both against this checkout, joins their reports with
-`kanon pages`, and builds the site with VitePress into `.vitepress/dist/`. It needs Rust, uv, Node
+`kanon pages`, and builds the site with VitePress into `.vitepress/dist/`; then
+`npx vitepress preview` serves it. It needs Rust, uv, Node
 and Bun. CI runs it on every change, so a change to the core is checked against both packages
 before it is merged.

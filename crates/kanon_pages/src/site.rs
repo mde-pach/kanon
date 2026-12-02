@@ -884,14 +884,8 @@ impl<'a> Context<'a> {
         blocks.push(heading(2, "fixtures", vec![Inline::text("Fixtures")], true));
         for name in fixtures {
             let id = format!("fixture-{}", slug(&name));
+            // A fixture the runner told nothing about is left out rather than shown empty.
             let Some(fixture) = self.fixture(&name, &page.folder) else {
-                blocks.push(Block::Fixture {
-                    id,
-                    name,
-                    meta: Vec::new(),
-                    doc: None,
-                    used_by: Vec::new(),
-                });
                 continue;
             };
             let mut items = Vec::new();
@@ -1185,13 +1179,25 @@ impl<'a> Context<'a> {
                 .filter(|page| matches!(page.kind, Kind::EntryPoint(_)))
                 .map(|page| NavItem::page(&page.title, &page.id))
                 .collect();
+            // A folder of scenarios with no code of its own, such as shared features, is not
+            // code: it sits in Reference itself, before the Code reference.
+            let has_code = |page: &&PageInfo<'_>| {
+                self.folders
+                    .get(&page.folder)
+                    .is_some_and(|folder| !folder.code.is_empty())
+            };
             let folders: Vec<&PageInfo<'_>> = self
                 .pages
                 .iter()
                 .filter(|page| page.kind == Kind::Folder)
                 .collect();
-            if !folders.is_empty() {
-                reference.push(NavItem::section("Code reference", nest(&folders, None)));
+            for page in folders.iter().filter(|page| !has_code(page)) {
+                reference.push(NavItem::page(&page.title, &page.id));
+            }
+            let code: Vec<&PageInfo<'_>> =
+                folders.into_iter().filter(|page| has_code(page)).collect();
+            if !code.is_empty() {
+                reference.push(NavItem::section("Code reference", nest(&code, None)));
             }
             nav.push(NavItem::section("Reference", reference));
         }

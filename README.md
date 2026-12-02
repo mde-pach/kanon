@@ -78,13 +78,19 @@ Functions and classes can carry the usual doc comments (Python docstrings, TSDoc
 
 ### Boundaries are checked, not described
 
-The conventions above only work if they hold everywhere. Written down as guidelines, they would be learned slowly and broken quietly. Kanon checks them instead, and fails with an error when one is crossed:
+The conventions above only work if they hold everywhere. Written down as guidelines, they would be learned slowly and broken quietly. Kanon checks them instead, and fails with an error when one is crossed. Among them:
 
 - a scenario's steps calling code outside its own folder;
 - a unit scenario running real code from another folder;
 - a test opening a connection to a service the project doesn't run;
 - source code naming a decision;
 - a tag pointing at a replaced decision, or a decision no scenario shows.
+
+`kanon check` prints one line per violation, such as:
+
+```text
+src/shop/__tests__/unit/cart_steps.py:1: step-imports: Steps call only code from their own folder (src/shop): shop.pricing is in src/shop/pricing.
+```
 
 ### One documentation, generated
 

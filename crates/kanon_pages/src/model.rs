@@ -3,10 +3,11 @@
 //! It names no documentation tool. Each package renders it with the tools of its own
 //! language: `kanon` (Python) with `MkDocs`, `@kanon/vitepress` with `VitePress`.
 
+use schemars::{JsonSchema, schema_for};
 use serde::{Deserialize, Serialize};
 
 /// The whole site.
-#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize, JsonSchema, PartialEq, Eq)]
 pub struct Site {
     /// Version of this format. It changes when the model changes in a way renderers must follow.
     pub format: u32,
@@ -18,7 +19,7 @@ pub struct Site {
 pub const FORMAT: u32 = 1;
 
 /// One page.
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Deserialize, Serialize, JsonSchema, PartialEq, Eq)]
 pub struct Page {
     /// The page's path without extension, relative to the site root: `index`, `docs/guide`,
     /// `src/shop/index`, `docs/decisions/0001-carts-start-empty`. Hand-written pages keep the
@@ -29,7 +30,7 @@ pub struct Page {
     pub blocks: Vec<Block>,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, JsonSchema, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum PageKind {
     /// The project's README, or `docs/index.md`.
@@ -47,7 +48,7 @@ pub enum PageKind {
 }
 
 /// A block of a page, in reading order.
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Deserialize, Serialize, JsonSchema, PartialEq, Eq)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Block {
     /// A heading. `toc` is false for headings the page's table of contents leaves out.
@@ -102,7 +103,7 @@ pub enum Block {
 }
 
 /// A module or file whose doc comments the API section shows.
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Deserialize, Serialize, JsonSchema, PartialEq, Eq)]
 pub struct ApiModule {
     /// `python` or `typescript`.
     pub language: String,
@@ -113,7 +114,7 @@ pub struct ApiModule {
 }
 
 /// One step of a scenario.
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Deserialize, Serialize, JsonSchema, PartialEq, Eq)]
 pub struct StepLine {
     /// The keyword as written: `Given`, `And`, `Soit`.
     pub keyword: String,
@@ -124,7 +125,7 @@ pub struct StepLine {
 }
 
 /// A step's doc string or data table.
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Deserialize, Serialize, JsonSchema, PartialEq, Eq)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum StepArgument {
     DocString {
@@ -137,7 +138,7 @@ pub enum StepArgument {
 }
 
 /// A piece of text in a line.
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Deserialize, Serialize, JsonSchema, PartialEq, Eq)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Inline {
     Text {
@@ -161,7 +162,7 @@ pub enum Inline {
 }
 
 /// Where a link goes.
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Deserialize, Serialize, JsonSchema, PartialEq, Eq)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Target {
     /// Another page, or a place on it.
@@ -176,7 +177,7 @@ pub enum Target {
 }
 
 /// The navigation: sections and pages, in order.
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Deserialize, Serialize, JsonSchema, PartialEq, Eq)]
 pub struct NavItem {
     pub title: String,
     /// The page it opens, if any; a section without one only groups its children.
@@ -226,5 +227,37 @@ impl NavItem {
             children,
             muted: false,
         }
+    }
+}
+
+/// The model's JSON Schema, from which each package generates its own types for the model.
+#[must_use]
+pub fn schema() -> String {
+    let mut text =
+        serde_json::to_string_pretty(&schema_for!(Site)).expect("a schema always serialises");
+    text.push('\n');
+    text
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The schema committed in `schema/pages.schema.json` is the one these types give.
+    /// `KANON_UPDATE_SCHEMA=1 cargo test` rewrites it.
+    #[test]
+    fn the_committed_schema_matches_the_model() {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../schema/pages.schema.json"
+        );
+        if std::env::var_os("KANON_UPDATE_SCHEMA").is_some() {
+            std::fs::write(path, schema()).unwrap();
+        }
+        let committed = std::fs::read_to_string(path).unwrap_or_default();
+        assert!(
+            committed == schema(),
+            "schema/pages.schema.json is out of date: run KANON_UPDATE_SCHEMA=1 cargo test"
+        );
     }
 }

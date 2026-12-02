@@ -26,6 +26,7 @@ oxc_resolver = "11.24.3"
 oxc_span = "0.161.0"
 pulldown-cmark = { version = "0.13.6", default-features = false }
 regex = "1.13.2"
+schemars = "1.2.3"
 # Astral publishes Ruff's parser as an internal component crate with no stability promise: pin it exactly.
 ruff_python_ast = "=0.0.23"
 ruff_python_parser = "=0.0.23"

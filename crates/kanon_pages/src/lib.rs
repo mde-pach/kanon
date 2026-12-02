@@ -10,6 +10,6 @@ mod site;
 
 pub use join::join;
 pub use links::{check_links, documents};
-pub use model::Site;
+pub use model::{Site, schema};
 pub use run::{FixtureInfo, Run, StepInfo};
 pub use site::{PAGES_FILE, PagesError, build, write};
