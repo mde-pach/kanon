@@ -241,32 +241,34 @@ Rule names and error messages are settled as cases arise. *Decided.*
 
 ## Generated pages
 
-The framework arranges pages from the project's files and a passing run, and renders their parts with existing tools. Pages are generated only from a run in which every scenario passes. The core arranges the pages as a model, `pages.json`, and each package renders it with its language's tools: MkDocs with the Material theme and mkdocstrings for Python, VitePress with TypeDoc for TypeScript (ADR-0012). *Decided.* The documentation shows what the system does, then how it is built (ADR-0014); the pages were reviewed on the mockups in `mockup/`, one per renderer. *Decided.*
+The framework arranges pages from the project's files and a passing run, and renders their parts with existing tools. Pages are generated only from a run in which every scenario passes. The core arranges the pages as a model, `pages.json`, and each package renders it with its language's tools: MkDocs with the Material theme and mkdocstrings for Python, VitePress with TypeDoc for TypeScript (ADR-0012). *Decided.* The documentation follows the source folders and shows test code where it is used (ADR-0015, superseding ADR-0014). *Decided.*
 
 ```text
-Home              the project's README.md, then a card per entry point and per area
-<custom documents> included as written
-What it does      the entry points, each with its Features; By tag
-How it's built    the areas, nested as the folders are, each with its Features
-Code reference    each folder's API and step definitions; a page per fixture
-Decisions         the index; a page per record, reached from the index
-About these docs  what the documentation is and where each part comes from
+Home              the project's README.md
+Guides            the project's documents, included as written
+Entry points      the entry points, each with its Features
+Internals         the other folders, nested as on disk, each with its Features
+Decisions         the index, then every record
+About these docs  how to read the site and where each part comes from
 ```
 
-**Areas.** An area is a folder with code or scenarios, or a folder with a README above areas. Its README's first heading is its title, its first sentence its summary wherever it is listed, and the rest opens its page; without a README, the folder's name and doc comment. A single area holding all the others, with nothing of its own, opens "How it's built" with its README. A folder with its own `kanon.toml` is another project. *Decided.*
+**Folders.** A folder with code or scenarios, or a folder with a README above such folders, has a page. Its README's first heading is its title, its first sentence its summary wherever it is listed, and the rest opens its page; without a README, the folder's name and doc comment. A single folder holding all the others, with no Features of its own, opens "Internals" with its README, and the other folders' addresses start below it. A folder with its own `kanon.toml` is another project. A folder's page: its path and the folders it uses, its README, its Features, then its **Code**. *Decided.*
 
 **A Feature's page.** *Decided.*
 
 1. The file, and the Feature's tags as links to their decision records.
-2. **Rules**: the Feature's description, then its scenarios as a list of links.
-3. **How it's tested**: a fixed sentence for the kind of scenario (an area on its own, an area with the code it reaches, or an entry point from outside), then each fixture the steps use, with the first sentence of its doc comment, and what it is built from nested beneath. Each fixture links to its page.
-4. **Scenarios**: Backgrounds, Rules and scenarios, each step linking to its definition. A Scenario Outline shows its steps with the column names in place, then each Examples table as Gherkin has it.
+2. The Feature's description, its rule.
+3. Backgrounds, Rules and scenarios. Each step is one line that opens on the step definition that ran it: doc comment, code, file and line. A Scenario Outline shows its steps with the column names in place, then each Examples block as a list.
+4. **Fixtures**: each fixture the steps use, and those it is built from: doc comment, code, file and line.
+5. **Support code**: the code of the tests folder that the steps and fixtures call.
 
-**Code reference.** A folder's page: its path, the folders it reaches and is reached from, and its API, rendered by mkdocstrings or TypeDoc. A folder's step definitions: keyword, expression, file and line, fixtures, doc comment. A fixture's page: its doc comment, file, lifetime, what it is built from, and what uses it. *Decided.*
+In shown code, the names of a function's first line lead where they are defined: a fixture or support code to the end of the page, a value an earlier step returned (`target_fixture`) to that step, Kanon's own names to their documentation.
+
+**Code.** Each name's signature heads it, its types linked; a Definition tab (description, parameters, returns, exceptions) and a Source tab (code, file and line) follow it. A name folds on its signature; a class's members start folded. *Decided.*
 
 **Decisions.** The index shows every record in number order, with its status, date and chosen option; superseded records are greyed out. A record's page shows the record as written, then the scenarios that show it, by Feature. *Decided.*
 
-Every page ends with the day it was generated, the commit, and the file it comes from. Generated content uses headings, lists and short lines; a Scenario Outline's Examples keep their table. *Decided.*
+Every page ends with the day it was generated, the commit, and the file it comes from. Generated content uses headings, lists and short lines. *Decided.*
 
 ## Configuration
 
@@ -353,12 +355,11 @@ The repositories and the conventions for naming their parts are in `repository-l
 - **Docstring style.** Whether the framework fixes one Python docstring style or lets each project choose.
 - **Custom documents in the navigation.** How hand-written documents are grouped: one section, one section per folder of `docs/`, or another way.
 - **Rules in headings.** A Rule as a sub-heading pushes its scenarios one level deeper. The alternative is a labelled block, with scenarios kept at the same level.
-- **Label of the folder pages.** "Code reference" for every project, or "API reference" for libraries.
 - **Tags other than `@adr-`.** Whether project tags get an index page.
 - **Collapsed blocks outside MkDocs.** What each later adapter uses for collapsed Examples blocks.
 - **Page addresses when code moves.** Proposal: Kanon records the published page paths. A path that vanishes fails the run until a redirect is declared, and the adapter writes it (mkdocs-redirects).
 - **Folders without scenarios.** Whether they get a page with their API only, or no page. Also, whether a folder with no code of its own gets a page.
-- **`.feature` files outside code folders.** Proposal: treat such a folder like any other in the Code reference tree, with no imports.
+- **`.feature` files outside code folders.** Proposal: treat such a folder like any other in Internals, with no imports.
 - **Tutorials backed by scenarios.** Proposal: hand-written tutorials whose steps are scenarios that must pass, through a convention such as `docs/tutorials/*.feature`.
 
 ## Evidence

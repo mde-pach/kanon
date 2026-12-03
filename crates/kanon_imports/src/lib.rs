@@ -5,7 +5,7 @@ mod python;
 mod source;
 mod typescript;
 
-pub use source::{Source, definition_source};
+pub use source::{Declared, Source, definition_source, fixture_types, support_code};
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
@@ -136,7 +136,8 @@ fn files_by_path(project: &Project) -> HashMap<&Utf8Path, &SourceFile> {
         .collect()
 }
 
-/// Steps and fixtures call only code from their own folder. Types, interfaces and fixtures
+/// Steps and fixtures call only code from their own folder, or a declared entry point: what the
+/// project exposes is there for anyone to use, as its users do. Types, interfaces and fixtures
 /// from elsewhere are allowed, and so are libraries.
 #[must_use]
 pub fn check_step_imports(project: &Project, graph: &ImportGraph) -> Vec<Diagnostic> {
@@ -154,7 +155,8 @@ pub fn check_step_imports(project: &Project, graph: &ImportGraph) -> Vec<Diagnos
         else {
             continue;
         };
-        if import.type_only || to.test.is_some() || to.folder() == test.owner {
+        let entry_point = project.entry_point(to.folder()).is_some();
+        if import.type_only || to.test.is_some() || to.folder() == test.owner || entry_point {
             continue;
         }
         diagnostics.push(
@@ -189,6 +191,17 @@ pub(crate) fn line_of(text: &str, offset: usize) -> u32 {
             + 1,
     )
     .unwrap_or(u32::MAX)
+}
+
+/// A module's doc comment: its docstring (PEP 257) in Python, its comment tagged
+/// `@packageDocumentation` in TypeScript.
+#[must_use]
+pub fn module_doc_comment(project: &Project, path: &Utf8Path) -> Option<String> {
+    let text = fs::read_to_string(project.root.join(path)).ok()?;
+    match path.extension()? {
+        "py" | "pyi" => python::module_docstring(&text),
+        _ => typescript::package_documentation(&text),
+    }
 }
 
 /// A folder's doc comment: the module docstring of its `__init__.py` (PEP 257), or the `TSDoc`
@@ -266,6 +279,29 @@ mod tests {
             edges[Utf8Path::new("src/lending")],
             BTreeSet::from([Utf8PathBuf::from("src/lending/domain")])
         );
+    }
+
+    #[test]
+    fn steps_may_import_an_entry_point() {
+        let (_dir, mut project) = project(&[
+            ("src/app/__init__.py", ""),
+            ("src/app/api/__init__.py", "def serve() -> None: ...\n"),
+            ("src/app/cli/__init__.py", ""),
+            (
+                "src/app/cli/__tests__/integration/steps.py",
+                "from app.api import serve\n",
+            ),
+        ]);
+        assert_eq!(messages(&project).len(), 1);
+        project
+            .configuration
+            .entry_points
+            .push(kanon_configuration::EntryPoint {
+                name: "API".into(),
+                path: "src/app/api".into(),
+                interface_docs: None,
+            });
+        assert_eq!(messages(&project), Vec::<String>::new());
     }
 
     #[test]

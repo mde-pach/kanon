@@ -17,4 +17,4 @@ The scenarios in an entry point's `__tests__/integration/` folder use the system
 
 ## Why declare them
 
-The entry points are what people and other programs actually use. Declaring them lets the [documentation](documentation.md) open with **What it does**: each entry point with its Features, written as its users would see them, before the inside of the system. Their `interface_docs`, such as an OpenAPI page or a command's `--help`, are linked from their page: Kanon doesn't describe an interface again where the stack already does.
+The entry points are what people and other programs actually use. Declaring them lets the [documentation](documentation.md) open with **Entry points**: each entry point with its Features, written as its users would see them, before the inside of the system. Their `interface_docs`, such as an OpenAPI page or a command's `--help`, are linked from their page: Kanon doesn't describe an interface again where the stack already does.

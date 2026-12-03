@@ -50,7 +50,7 @@ def _(due, library):
     assert library.loan("Dune").due == date.fromisoformat(due)
 ```
 
-What a scenario starts from, such as an empty library or a test database, comes from the test runner's own **fixtures**: pytest's fixtures in Python, vitest's `test.extend` in TypeScript. A step receives the fixtures it names. Their doc comments are what the documentation shows under "How it's tested", so a reader learns what each scenario starts from without opening the test code.
+What a scenario starts from, such as an empty library or a test database, comes from the test runner's own **fixtures**: pytest's fixtures in Python, vitest's `test.extend` in TypeScript. A step receives the fixtures it names. A Feature's page ends with the fixtures its scenarios use, their doc comments and their code, so a reader learns what each scenario starts from beside the scenario itself.
 
 ## How scenarios run
 

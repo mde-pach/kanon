@@ -13,9 +13,9 @@ cargo test
 cargo clippy --all-targets -- -D warnings
 ```
 
-The shared features in `compatibility/features/` are Kanon's behaviour. Each package runs them
-with its own step definitions, and must pass them all. A change to Kanon's behaviour starts
-there: change a scenario, change the core, then move each package's pin to the new commit:
+Each package tests what it offers with its own scenarios, beside its entry points: what users of
+the core see is the packages. A change to Kanon's behaviour changes those scenarios and the core,
+then moves each package's pin to the new commit:
 
 ```sh
 git submodule update --remote core   # in kanon-py and in kanon-ts
@@ -26,13 +26,13 @@ git add core
 
 Decision records are in `docs/decisions/`, in [MADR](https://adr.github.io/madr/). Only accepted decisions are
 recorded. A record is never edited after it is recorded, except to mark it superseded by a
-newer one, and every record not superseded is tagged by at least one scenario.
+newer one. The core has no scenarios of its own, so its records are not tagged by any.
 
 ## Checking against both packages
 
 `scripts/compatibility.sh` clones kanon-py and kanon-ts into `target/kanon-packages/`, puts
-this checkout in their `core/`, runs the shared features through both, then Kanon's checks on
-the core. It needs Rust, uv, Node and Bun. CI runs it on every change, so a change to the core
+this checkout in their `core/`, runs each package's own scenarios, then Kanon's checks on the
+core. It needs Rust, uv, Node and Bun. CI runs it on every change, so a change to the core
 is checked against both packages before it is merged.
 
 ## The site

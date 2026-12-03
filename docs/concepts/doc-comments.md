@@ -11,7 +11,7 @@ Functions, classes and fixtures may carry the language's usual doc comments: Pyt
 
 Kanon runs these linters itself; nothing has to be installed or configured beyond the style.
 
-Doc comments are also documentation: the [code reference](documentation.md#code-reference) is built from them, and a fixture's doc comment is what a Feature shows under "How it's tested". The first sentence of a doc comment is used wherever a short summary is needed, so it is worth writing as one.
+Doc comments are also documentation: each folder's [Code](documentation.md#code) is built from them, and a fixture's doc comment is shown at the end of the Feature pages that use it. The first sentence of a doc comment is used wherever a short summary is needed, so it is worth writing as one.
 
 ## READMEs
 

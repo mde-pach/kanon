@@ -4,34 +4,30 @@ Kanon builds a project's documentation from what the rest of the framework keeps
 
 ## What it contains
 
-A reader discovering a system wants to know what it does before how it is built; someone working on it wants the code. The documentation is arranged for both, in this order:
+A reader discovering a system wants to know what it does before how it is built; someone working on it wants the code, and the test code beside the behaviour it checks. The documentation follows the source folders once, in this order:
 
-- **Home**: the project's README, then a card for each entry point and each top-level area, with its first sentence.
+- **Home**: the project's README.
 - **Guides**: the project's own documents, included as written.
-- **What it does**: each [entry point](entry-points.md), with its Features.
-- **How it's built**: the **areas**, nested as the folders are. An area is a folder with code or scenarios, or a folder whose README describes the areas below it. Each opens with its README, lists its Features, and says how they are tested.
-- A page per **Feature**: its rules (the Feature's description), its scenarios as a list, how they are tested, then the scenarios themselves, each step linked to its step definition.
-- **Code reference**: each folder's API, rendered from its doc comments; its step definitions; a page per fixture.
+- **Entry points**: the [entry points](entry-points.md), the parts people or other programs use, each with its first sentence.
+- **Internals**: the other folders with code or scenarios, what the entry points are built from, nested as they are on disk, each with its first sentence. A single folder holding all the others, such as the project's package, opens this section with its README.
+- **A folder's page**: its path and the folders it uses, its README, its Features with their first sentence, then its **Code**.
+- **A Feature's page**: its file and decisions, its rule (the Feature's description), then its scenarios. The page ends with the fixtures its scenarios use and the support code they call.
 - **Decisions**: the decision records, each with the scenarios that show it.
-- **About these docs**: what the documentation is and where each part comes from, the same on every site.
+- **About these docs**: how to read the site and where each part comes from.
 
 Every page ends with the day it was generated, the commit, and the file it comes from.
 
-## How it's tested
+## Steps, fixtures and support code
 
-Each Feature says, in plain words, how its scenarios are tested. Kanon writes a fixed sentence for the kind of scenario (a folder's code on its own, a folder with the code it reaches, or an entry point used from outside), then lists each fixture the steps use, with the first sentence of its doc comment and what it is built from:
+Each step of a scenario is one line. Opening it shows the step definition that ran it: its doc comment, its code, and its file and line. The end of the Feature's page shows each **fixture** its scenarios use, with its doc comment and code, then the **support code** of its tests folder that the steps and fixtures call.
 
-> These scenarios run the Loans code on its own; code from other folders is replaced. They start from:
->
-> - `library`: An empty library: no books, no members.
->     - `database`: A SQLite database with the schema applied.
-> - `today`: The day the scenario runs: 2 December 2026.
+In the first line of shown code, names lead where they are defined: a fixture or support code to the end of the page, a value an earlier step of the scenario returned (pytest-bdd's `target_fixture`) to that step, and Kanon's own names, such as `given` or `Given`, to their documentation.
 
-Every sentence comes from the project; Kanon adds only the fixed sentence. Each fixture links to its own page, with its whole doc comment, how long it lives, where it is defined and what uses it.
+## Code
 
-## Code reference
+A folder's Code section documents its code as the language's reference tools do: mkdocstrings for Python, TypeDoc for TypeScript. Each name opens with its signature, its types linked to their definitions; under it, a **Definition** tab with its description, parameters, value returned and exceptions, and a **Source** tab with its code, file and line. A name folds on its signature, and a class's members start folded. What is marked `@internal` in TypeScript is left out.
 
-The code reference documents each folder's API with the language's documentation tool: mkdocstrings for Python, TypeDoc for TypeScript. Private modules (a leading `_` in Python) and what is marked `@internal` in TypeScript are left out.
+A folder that holds several modules lists them under **Modules**, each with the first sentence of its doc comment, and each module has its own page: its file, its doc comment, then its Code. The package's own module, `__init__.py` or `index.ts`, stays on the folder's page.
 
 ## How it is built
 

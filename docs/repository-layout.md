@@ -24,7 +24,7 @@ This page holds the conventions for naming new parts, and where they come from. 
     - Decision records use MADR's words, MADR now standing for "Markdown Any Decision Records". The tag stays `@adr-NNNN`, matching MADR's `superseded by ADR-NNNN`.
     - The types that receive Cucumber Messages are named after Cucumber's own project, Gherkin.
     - The documentation model is "pages": the core arranges pages, and each package renders them.
-- **The shared `.feature` files sit in `compatibility/features/`.** Cucumber's Compatibility Kit is the set of acceptance tests every Cucumber implementation must pass, and cucumber-js runs it from `compatibility/features`. A bare `features/` is Cucumber's default folder for a project's own specifications, which would contradict Kanon's `__tests__/` rule.
+- **Each package's scenarios sit beside its entry points**, in each entry point's `__tests__/integration/`, as Kanon asks of every project (ADR-0016). The core keeps no `.feature` files: it is tested with `cargo test`.
 
 ## Wording
 
@@ -37,6 +37,5 @@ This page holds the conventions for naming new parts, and where they come from. 
 - [uv crates](https://github.com/astral-sh/uv/tree/main/crates), [Oxc](https://github.com/oxc-project/oxc), [Rolldown](https://github.com/rolldown/rolldown), [swc](https://github.com/swc-project/swc), [Ruff](https://github.com/astral-sh/ruff), [Biome](https://github.com/biomejs/biome)
 - [matklad: Large Rust Workspaces](https://matklad.github.io/2021/08/22/large-rust-workspaces.html), [Microsoft Pragmatic Rust Guidelines](https://microsoft.github.io/rust-guidelines/)
 - [import-linter contract types](https://import-linter.readthedocs.io/en/stable/contract_types/), [Grimp](https://grimp.readthedocs.io/)
-- [Cucumber Compatibility Kit](https://github.com/cucumber/compatibility-kit), [cucumber-js compatibility spec](https://github.com/cucumber/cucumber-js/blob/main/compatibility/cck_spec.ts)
 - [pytest-recording](https://pypi.org/project/pytest-recording/), [pytest-socket](https://pypi.org/project/pytest-socket), [nock](https://www.npmjs.com/package/nock)
 - [MADR](https://adr.github.io/madr/)

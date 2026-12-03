@@ -33,7 +33,7 @@ export default defineConfig({
   base: '/kanon/',
   cleanUrls: true,
   // Decision records stay in the repository: the site explains the framework, not its history.
-  srcExclude: ['CLAUDE.md', 'docs/design.md', 'docs/decisions/**', 'mockup/**', 'compatibility/**', 'crates/**', 'schema/**', 'target/**'],
+  srcExclude: ['CLAUDE.md', 'docs/design.md', 'docs/decisions/**', 'mockup/**', 'crates/**', 'schema/**', 'target/**'],
   rewrites: { 'README.md': 'index.md' },
   sitemap: { hostname: 'https://mde-pach.github.io/kanon/' },
   themeConfig: {
