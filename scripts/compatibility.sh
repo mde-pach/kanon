@@ -7,12 +7,22 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 work="$root/target/kanon-packages"
 mkdir -p "$work"
 
+# Each package's branch of the same name as the core's, when it has one: a change to the core
+# and the packages' changes that go with it are tested together. Otherwise its main branch.
+branch=${GITHUB_HEAD_REF:-${GITHUB_REF_NAME:-$(git -C "$root" rev-parse --abbrev-ref HEAD)}}
+
 for repository in kanon-py kanon-ts; do
+  url="https://github.com/mde-pach/$repository"
+  ref=main
+  if git ls-remote --exit-code --heads "$url" "$branch" >/dev/null; then
+    ref=$branch
+  fi
+  echo "$repository at $ref"
   if [ ! -d "$work/$repository/.git" ]; then
-    git clone --quiet --depth 1 "https://github.com/mde-pach/$repository" "$work/$repository"
+    git clone --quiet --depth 1 --branch "$ref" "$url" "$work/$repository"
   else
-    # A disposable checkout: bring it to the package's latest commit.
-    git -C "$work/$repository" fetch --quiet --depth 1 origin main
+    # A disposable checkout: bring it to the branch's latest commit.
+    git -C "$work/$repository" fetch --quiet --depth 1 origin "$ref"
     git -C "$work/$repository" reset --quiet --hard FETCH_HEAD
   fi
   # The package runs against this checkout of the core, not its pinned one.

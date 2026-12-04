@@ -30,10 +30,12 @@ newer one. The core has no scenarios of its own, so its records are not tagged b
 
 ## Checking against both packages
 
-`scripts/compatibility.sh` clones kanon-py and kanon-ts into `target/kanon-packages/`, puts
-this checkout in their `core/`, runs each package's own scenarios, then Kanon's checks on the
+`scripts/compatibility.sh` clones kanon-py and kanon-ts into `target/kanon-packages/`, each at
+its branch of the same name as this one when it has one, at `main` otherwise. It puts this
+checkout in their `core/`, runs each package's own scenarios, then Kanon's checks on the
 core. It needs Rust, uv, Node and Bun. CI runs it on every change, so a change to the core
-is checked against both packages before it is merged.
+is checked against both packages before it is merged. A change that needs the packages to
+change too is pushed on a branch of the same name in each.
 
 ## The site
 
