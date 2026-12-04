@@ -158,20 +158,57 @@ pub(crate) fn resolve(
 }
 
 /// The text of the `/** ... */` comment that carries `@packageDocumentation`, without the tag.
+/// `TSDoc`'s modifier tags, as its specification lists them.
+const MODIFIER_TAGS: &[&str] = &[
+    "@alpha",
+    "@beta",
+    "@eventProperty",
+    "@experimental",
+    "@internal",
+    "@override",
+    "@packageDocumentation",
+    "@public",
+    "@readonly",
+    "@sealed",
+    "@virtual",
+];
+
 pub(crate) fn package_documentation(text: &str) -> Option<String> {
     let mut rest = text;
     while let Some(start) = rest.find("/**") {
         let end = rest[start..].find("*/")? + start;
         let comment = &rest[start + 3..end];
         if comment.contains("@packageDocumentation") {
+            // `TSDoc`'s modifier tags mark the comment; they are not part of its text.
             let lines: Vec<String> = comment
                 .lines()
-                .map(|line| line.trim().trim_start_matches('*').trim().to_owned())
-                .filter(|line| line != "@packageDocumentation")
+                .map(|line| line.trim().trim_start_matches('*').trim())
+                .filter_map(|line| {
+                    let words: Vec<&str> = line
+                        .split(' ')
+                        .filter(|word| !MODIFIER_TAGS.contains(word))
+                        .collect();
+                    let kept = words.join(" ");
+                    (line.is_empty() || !kept.trim().is_empty()).then(|| kept.trim().to_owned())
+                })
                 .collect();
             return Some(lines.join("\n").trim().to_owned());
         }
         rest = &rest[end + 2..];
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::package_documentation;
+
+    #[test]
+    fn a_module_comment_without_its_modifier_tags() {
+        let text = "/**\n * The native binding, typed. @internal\n *\n * Generated: do not edit.\n * @packageDocumentation\n */\nexport const x = 1;\n";
+        assert_eq!(
+            package_documentation(text).as_deref(),
+            Some("The native binding, typed.\n\nGenerated: do not edit.")
+        );
+    }
 }

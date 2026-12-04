@@ -32,6 +32,11 @@ pub enum PagesError {
     /// Pages come only from a run in which every scenario passed.
     RunNotPassed,
     Io(Utf8PathBuf, io::Error),
+    /// An entry point's interface command could not run, or failed.
+    Interface {
+        command: String,
+        message: String,
+    },
 }
 
 impl fmt::Display for PagesError {
@@ -41,6 +46,9 @@ impl fmt::Display for PagesError {
                 f.write_str("pages are written only after a run in which every scenario passed")
             }
             Self::Io(path, error) => write!(f, "{path}: {error}"),
+            Self::Interface { command, message } => {
+                write!(f, "the interface command `{command}` failed: {message}")
+            }
         }
     }
 }
@@ -60,8 +68,7 @@ const DECISIONS_INDEX: &str = "decisions/index";
 /// Where kanon-py documents the step keywords a Python step definition uses.
 const KANON_PY_STEPS: &str = "https://mde-pach.github.io/kanon-py/entry-points/steps/";
 /// Where kanon-ts documents the step keywords a TypeScript step definition uses.
-const KANON_TS_STEPS: &str =
-    "https://mde-pach.github.io/kanon-ts/entry-points/packages/vitest/src/";
+const KANON_TS_STEPS: &str = "https://mde-pach.github.io/kanon-ts/entry-points/vitest/src/";
 
 /// An entry point, or an area: a folder with code or scenarios, or one that holds areas.
 struct Area<'a> {
@@ -136,6 +143,7 @@ pub fn build(
         .collect();
     // Only the scenarios that ran are shown: a page never shows a scenario no run checked.
     let mut folders = project.folders();
+    split_file_entry_points(project, &mut folders);
     for folder in folders.values_mut() {
         folder.features.retain(|uri| ran.contains(uri.as_str()));
     }
@@ -194,7 +202,12 @@ pub fn build(
     site.pages.push(about_page(Sections {
         entry_points: context.areas.iter().any(|area| area.entry.is_some()),
         internals: context.has_internals(),
+        internal_scenarios: context
+            .areas
+            .iter()
+            .any(|area| area.entry.is_none() && !area.features.is_empty()),
         decisions: !records.is_empty(),
+        commit: site.generated.commit.is_some(),
     }));
     for page in &mut site.pages {
         page.source_url = page
@@ -229,6 +242,9 @@ fn read(project: &Project, path: &Utf8Path) -> Result<String, PagesError> {
         .map_err(|error| PagesError::Io(path.to_owned(), error))
 }
 
+/// The document that opens "Guides": the page a `docs` folder opens with, in `MkDocs`.
+const GUIDES_INDEX: &str = "docs/index.md";
+
 fn custom_documents(project: &Project) -> Vec<Utf8PathBuf> {
     let decisions = &project.configuration.decisions;
     links::documents(project)
@@ -240,7 +256,7 @@ fn custom_documents(project: &Project) -> Vec<Utf8PathBuf> {
                 .include
                 .iter()
                 .any(|folder| document.starts_with(folder))
-                && document != "docs/index.md"
+                && document != GUIDES_INDEX
                 // Decision records have their own pages.
                 && !document.starts_with(decisions)
         })
@@ -361,6 +377,40 @@ fn joined(label: &str, links: Vec<Vec<Inline>>) -> Vec<Inline> {
     item
 }
 
+/// A file declared as an entry point, such as a command's module, is documented on its own:
+/// its code and the features named after it, as `check.feature` for `check.py`, leave its
+/// folder for a unit of their own. Its steps and fixtures stay its folder's, which it shares.
+fn split_file_entry_points(project: &Project, folders: &mut BTreeMap<Utf8PathBuf, Folder>) {
+    for entry in &project.configuration.entry_points {
+        if !project.root.join(&entry.path).is_file() {
+            continue;
+        }
+        let (Some(parent), Some(stem)) = (entry.path.parent(), entry.path.file_stem()) else {
+            continue;
+        };
+        let Some(folder) = folders.get_mut(parent) else {
+            continue;
+        };
+        folder.code.retain(|path| *path != entry.path);
+        let (features, rest): (Vec<Utf8PathBuf>, Vec<Utf8PathBuf>) = folder
+            .features
+            .drain(..)
+            .partition(|uri| uri.file_stem() == Some(stem));
+        folder.features = rest;
+        let test_code = folder.test_code.clone();
+        folders.insert(
+            entry.path.clone(),
+            Folder {
+                path: entry.path.clone(),
+                code: vec![entry.path.clone()],
+                features,
+                test_code,
+                readme: None,
+            },
+        );
+    }
+}
+
 /// A folder's path as shown, or nothing for the project's root.
 fn shown_path(folder: &Utf8Path) -> Option<String> {
     (!folder.as_str().is_empty() && folder != ".").then(|| format!("{folder}/"))
@@ -393,6 +443,15 @@ fn with_values(text: &str, arguments: &[(usize, String)]) -> Vec<Inline> {
         out.push(Inline::text(chars[position..].iter().collect::<String>()));
     }
     out
+}
+
+/// A scenario's name as shown: an outline's may name its columns, as its steps do.
+fn scenario_title(scenario: &Scenario) -> Vec<Inline> {
+    if scenario.examples.is_empty() {
+        vec![Inline::text(&scenario.name)]
+    } else {
+        with_placeholders(&scenario.name)
+    }
 }
 
 /// An outline step's text, with its `<column>` placeholders marked.
@@ -546,9 +605,158 @@ fn defined_fixtures(code: &str) -> Vec<String> {
 
 /// Whether `name` appears in `code` as a whole word.
 fn mentions(code: &str, name: &str) -> bool {
+    // A word in a comment or a docstring is not a use of the name.
+    let comments =
+        Regex::new(r#"(?s)/\*.*?\*/|""".*?"""|'''.*?'''|//[^\n]*|#[^\n]*"#).expect("valid pattern");
+    let code = comments.replace_all(code, "");
     let pattern = Regex::new(&format!(r"(^|[^\w$]){}([^\w$]|$)", regex::escape(name)))
         .expect("valid pattern");
-    pattern.is_match(code)
+    pattern.is_match(&code)
+}
+
+/// A declaration's code with only the methods `codes` call, as `.name`, and those the kept
+/// methods call on their own object, as `self.name` or `this.name`. Other code of a class, its
+/// constructor included, stays; a class none of whose methods `codes` call stays whole, as the
+/// code under test may call it.
+fn used_methods(declared: &kanon_imports::Declared, codes: &[&str]) -> String {
+    let call = |prefix: &str, name: &str| {
+        Regex::new(&format!(r"{prefix}\.{}([^\w$]|$)", regex::escape(name))).expect("valid pattern")
+    };
+    // An instance handed to other code, as an argument, is called by code the page does not
+    // show: any of its methods may be, so the class is shown whole.
+    let handed = Regex::new(&format!(
+        r"[(,{{]\s*(?:[\w$]+\s*[=:]\s*)?(?:new\s+)?{}\(",
+        regex::escape(&declared.name)
+    ))
+    .expect("valid pattern");
+    if codes.iter().any(|code| handed.is_match(code)) {
+        return declared.code.clone();
+    }
+    let mut kept: Vec<&kanon_imports::Method> = declared
+        .methods
+        .iter()
+        .filter(|method| {
+            let called = call("", &method.name);
+            codes.iter().any(|code| called.is_match(code))
+        })
+        .collect();
+    if kept.is_empty() {
+        return declared.code.clone();
+    }
+    loop {
+        let more: Vec<&kanon_imports::Method> = declared
+            .methods
+            .iter()
+            .filter(|method| !kept.contains(method))
+            .filter(|method| {
+                let called = call(r"(self|this)", &method.name);
+                kept.iter()
+                    .any(|other| called.is_match(&declared.code[other.start..other.end]))
+            })
+            .collect();
+        if more.is_empty() {
+            break;
+        }
+        kept.extend(more);
+    }
+    let code = &declared.code;
+    // Where methods are left out, a comment says so, at their indentation.
+    let marker = if declared.language == "python" {
+        "# …"
+    } else {
+        "// …"
+    };
+    let mut out = String::new();
+    let mut at = 0;
+    for method in declared
+        .methods
+        .iter()
+        .filter(|method| !kept.contains(method))
+    {
+        // Whole lines: from the start of the method's first line to the end of its last.
+        let start = code[..method.start]
+            .rfind('\n')
+            .map_or(0, |index| index + 1);
+        let end = code[method.end..]
+            .find('\n')
+            .map_or(code.len(), |index| method.end + index + 1);
+        let indent = &code[start..start + code[start..].len() - code[start..].trim_start().len()];
+        out.push_str(&code[at..start]);
+        out.push_str(indent);
+        out.push_str(marker);
+        out.push('\n');
+        at = end;
+    }
+    out.push_str(&code[at..]);
+    let marker = regex::escape(marker);
+    // No comment left heading only methods left out, then one marker for methods left out
+    // together.
+    let comment = if declared.language == "python" {
+        "#"
+    } else {
+        "//"
+    };
+    let heading = Regex::new(&format!(
+        r"\n[ \t]*{}[^\n]*(\n[ \t]*{}[^\n]*)*\s*\n([ \t]*{marker})",
+        regex::escape(comment),
+        regex::escape(comment)
+    ))
+    .expect("valid pattern");
+    let out = heading.replace_all(&out, "\n$2");
+    let repeated =
+        Regex::new(&format!(r"(\n[ \t]*{marker})(\s*\n[ \t]*{marker})+")).expect("valid pattern");
+    let out = repeated.replace_all(&out, "$1");
+    // The blank lines left where methods were: at most one in a row, and none before a
+    // closing brace.
+    let blank = Regex::new(r"\n(\s*\n){2,}").expect("valid pattern");
+    let out = blank.replace_all(&out, "\n\n");
+    let before_brace = Regex::new(r"\n\s*\n(\s*\})").expect("valid pattern");
+    before_brace.replace_all(&out, "\n$1").trim_end().to_owned()
+}
+
+/// Whether an entry point's `interface_docs` is an address: a URL or an absolute path.
+fn is_link(docs: &str) -> bool {
+    docs.starts_with("http://") || docs.starts_with("https://") || docs.starts_with('/')
+}
+
+/// What an interface command prints, run in the project's folder. It is found as `uv run` and
+/// `bun run` find a project's commands: first beside the running interpreter, such as a virtual
+/// environment's `bin`, and in `node_modules/.bin`, then on `PATH`.
+fn interface_output(root: &Utf8Path, command: &str) -> Result<String, PagesError> {
+    let failed = |message: String| PagesError::Interface {
+        command: command.to_owned(),
+        message,
+    };
+    let mut path: Vec<std::path::PathBuf> = std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(std::path::Path::to_path_buf))
+        .into_iter()
+        .chain([root.join("node_modules").join(".bin").into_std_path_buf()])
+        .collect();
+    path.extend(
+        std::env::var_os("PATH")
+            .map_or_else(Vec::new, |paths| std::env::split_paths(&paths).collect()),
+    );
+    let joined = std::env::join_paths(path).map_err(|error| failed(error.to_string()))?;
+    let (shell, flag) = if cfg!(windows) {
+        ("cmd", "/C")
+    } else {
+        ("sh", "-c")
+    };
+    let output = std::process::Command::new(shell)
+        .args([flag, command])
+        .current_dir(root)
+        .env("PATH", joined)
+        .output()
+        .map_err(|error| failed(error.to_string()))?;
+    if !output.status.success() {
+        return Err(failed(
+            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+        ));
+    }
+    Ok(String::from_utf8_lossy(&output.stdout)
+        .trim_end()
+        .to_owned())
 }
 
 /// The anchor of a fixture shown at the end of a Feature's page.
@@ -567,6 +775,11 @@ impl<'a> Context<'a> {
     fn pages(&self) -> Result<Vec<Page>, PagesError> {
         let mut pages = Vec::new();
         pages.push(self.home()?);
+        if self.project.root.join(GUIDES_INDEX).is_file() {
+            let mut index = self.document(Utf8Path::new(GUIDES_INDEX))?;
+            index.id = "guides/index".into();
+            pages.push(index);
+        }
         for document in custom_documents(self.project) {
             pages.push(self.document(&document)?);
         }
@@ -577,7 +790,7 @@ impl<'a> Context<'a> {
             pages.push(self.internals());
         }
         for area in &self.areas {
-            pages.push(self.area_page(area));
+            pages.push(self.area_page(area)?);
         }
         for feature in &self.features {
             pages.push(self.feature_page(feature));
@@ -598,6 +811,11 @@ impl<'a> Context<'a> {
     }
 
     fn folder_intro(&self, folder: &Utf8Path) -> (String, Option<String>, Option<Utf8PathBuf>) {
+        // A file opens with its doc comment.
+        if self.is_file(folder) {
+            let intro = kanon_imports::module_doc_comment(self.project, folder).unwrap_or_default();
+            return (intro, None, None);
+        }
         let readme = self
             .folders
             .get(folder)
@@ -616,6 +834,11 @@ impl<'a> Context<'a> {
                 None,
             ),
         }
+    }
+
+    /// Whether a unit is a file, declared as an entry point, rather than a folder.
+    fn is_file(&self, path: &Utf8Path) -> bool {
+        self.project.root.join(path).is_file()
     }
 
     /// Whether the site has an Internals section: a folder other than an entry point, or the
@@ -709,12 +932,16 @@ impl<'a> Context<'a> {
             .collect();
         if let [only] = tops[..] {
             let area = &self.areas[only];
-            // The entry points inside it count as its folders too, as a package holds them.
-            let has_children = self.areas.iter().any(|other| {
-                other.parent.as_ref() == Some(&area.folder)
-                    || (other.entry.is_some() && other.folder.starts_with(&area.folder))
-            });
-            if !self.has_features(&area.folder) && has_children {
+            // It holds every other folder, entry points included, as a package holds them.
+            let others = self
+                .areas
+                .iter()
+                .filter(|other| other.folder != area.folder);
+            let holds_all = others
+                .clone()
+                .all(|other| other.folder.starts_with(&area.folder));
+            let has_children = others.count() > 0;
+            if !self.has_features(&area.folder) && holds_all && has_children {
                 let flattened = self.areas.remove(only);
                 for other in &mut self.areas {
                     if other.parent.as_ref() == Some(&flattened.folder) {
@@ -725,25 +952,44 @@ impl<'a> Context<'a> {
             }
         }
         self.merge_lone_areas();
-        // Addresses start below the folder "Internals" opens with: `internals/loans/`.
+        self.set_addresses();
+    }
+
+    /// Each area's address: its section, then its path below the folder "Internals" opens with:
+    /// `internals/loans/`.
+    fn set_addresses(&mut self) {
         for index in 0..self.areas.len() {
             let section = if self.areas[index].entry.is_some() {
                 ENTRY_POINTS
             } else {
                 INTERNALS
             };
-            let shown = self.shown_folder(&self.areas[index].folder);
+            // A file's address is its path without the extension, as a folder's would be.
+            let folder = &self.areas[index].folder;
+            let shown = if self.is_file(folder) {
+                self.shown_folder(&folder.with_extension(""))
+            } else {
+                self.shown_folder(folder)
+            };
             self.areas[index].id = format!("{section}/{shown}/index");
         }
     }
 
-    /// A folder's path in the site's addresses: below the folder "Internals" opens with.
+    /// A folder's path in the site's addresses: below the folder "Internals" opens with, or
+    /// else below the project's source folder, which no reader looks for.
     fn shown_folder(&self, folder: &Utf8Path) -> String {
+        let below = |base: &Utf8Path| {
+            folder
+                .strip_prefix(base)
+                .ok()
+                .filter(|rest| !rest.as_str().is_empty())
+                .map(ToString::to_string)
+        };
         self.flattened
             .as_ref()
-            .and_then(|flattened| folder.strip_prefix(&flattened.folder).ok())
-            .filter(|rest| !rest.as_str().is_empty())
-            .map_or_else(|| folder.to_string(), ToString::to_string)
+            .and_then(|flattened| below(&flattened.folder))
+            .or_else(|| below(&self.project.configuration.source))
+            .unwrap_or_else(|| folder.to_string())
     }
 
     /// A folder holding only a README and a single area is shown as that area.
@@ -822,7 +1068,11 @@ impl<'a> Context<'a> {
                 }
                 found.push(ModulePage {
                     folder: folder.clone(),
-                    id: format!("{place}/{}", ids.unique(&slug(&stem))),
+                    // Its file's name, extension included: a Feature of the same name keeps its own.
+                    id: format!(
+                        "{place}/{}",
+                        ids.unique(&slug(path.file_name().unwrap_or(&stem)))
+                    ),
                     intro: kanon_imports::module_doc_comment(self.project, path),
                     // Its file's name: what the page documents, as the reader finds it on disk.
                     title: path.file_name().unwrap_or(module.path.as_str()).to_owned(),
@@ -883,6 +1133,17 @@ impl<'a> Context<'a> {
     fn area_link(&self, folder: &Utf8Path) -> Vec<Inline> {
         match self.area_of(folder) {
             Some(area) => link(&area.title, Target::page(&area.id, None)),
+            // The package folder that holds the entry points opens Internals.
+            None if self
+                .flattened
+                .as_ref()
+                .is_some_and(|flattened| flattened.folder == folder) =>
+            {
+                link(
+                    "Internals",
+                    Target::page(format!("{INTERNALS}/index"), None),
+                )
+            }
             None => vec![Inline::code(format!("{folder}/"))],
         }
     }
@@ -933,16 +1194,14 @@ impl<'a> Context<'a> {
         }
     }
 
+    /// The link to an entry point's interface, such as an `OpenAPI` page; a command's output is
+    /// shown in its own section.
     fn interface_docs(entry: &EntryPoint) -> Option<Vec<Inline>> {
-        let docs = entry.interface_docs.as_ref()?;
-        let is_link =
-            docs.starts_with("http://") || docs.starts_with("https://") || docs.starts_with('/');
-        let shown = if is_link {
-            Inline::link(vec![Inline::text(docs)], Target::Url { url: docs.clone() })
-        } else {
-            Inline::code(docs)
-        };
-        Some(vec![Inline::text("interface "), shown])
+        let docs = entry.interface_docs.as_ref().filter(|docs| is_link(docs))?;
+        Some(vec![
+            Inline::text("interface "),
+            Inline::link(vec![Inline::text(docs)], Target::Url { url: docs.clone() }),
+        ])
     }
 
     fn features_of(&self, folder: &Utf8Path) -> Vec<&FeatureInfo<'a>> {
@@ -989,22 +1248,14 @@ impl<'a> Context<'a> {
 
     /// The project's name, as its README's title gives it.
     fn project_name(&self) -> String {
-        ["docs/index.md", "README.md"]
-            .iter()
-            .find_map(|path| {
-                let text = fs::read_to_string(self.project.root.join(path)).ok()?;
-                split_title(&text).0
-            })
+        fs::read_to_string(self.project.root.join("README.md"))
+            .ok()
+            .and_then(|text| split_title(&text).0)
             .unwrap_or_else(|| "the system".into())
     }
 
     fn home(&self) -> Result<Page, PagesError> {
-        let index = Utf8Path::new("docs/index.md");
-        let path = if self.project.root.join(index).is_file() {
-            index
-        } else {
-            Utf8Path::new("README.md")
-        };
+        let path = Utf8Path::new("README.md");
         let text = if self.project.root.join(path).is_file() {
             read(self.project, path)?
         } else {
@@ -1073,6 +1324,14 @@ impl<'a> Context<'a> {
 
     fn internals(&self) -> Page {
         let mut blocks = Vec::new();
+        // The folder it opens with, as every folder's page shows its path.
+        if let Some(path) = self
+            .flattened
+            .as_ref()
+            .and_then(|flattened| shown_path(&flattened.folder))
+        {
+            blocks.push(meta(vec![vec![Inline::code(path)]]));
+        }
         if let Some(flattened) = self
             .flattened
             .as_ref()
@@ -1102,10 +1361,13 @@ impl<'a> Context<'a> {
         }
     }
 
-    /// A folder's page: its path and the folders it uses, its README, its Features, its code.
-    fn area_page(&self, area: &Area<'a>) -> Page {
+    /// A folder's page: its path and the folders it uses, its README, an entry point's
+    /// interface, its Features, its code.
+    fn area_page(&self, area: &Area<'a>) -> Result<Page, PagesError> {
         let mut items = Vec::new();
-        if let Some(path) = shown_path(&area.folder) {
+        if self.is_file(&area.folder) {
+            items.push(vec![Inline::code(area.folder.as_str())]);
+        } else if let Some(path) = shown_path(&area.folder) {
             items.push(vec![Inline::code(path)]);
         }
         let uses: Vec<Vec<Inline>> = self
@@ -1128,6 +1390,25 @@ impl<'a> Context<'a> {
         if !area.intro.is_empty() {
             blocks.push(markdown(&area.intro));
         }
+        // An interface described by a command, such as `--help`, is what the command prints
+        // today (ADR-0018).
+        if let Some(command) = area
+            .entry
+            .and_then(|entry| entry.interface_docs.as_deref())
+            .filter(|docs| !is_link(docs))
+        {
+            let output = interface_output(&self.project.root, command)?;
+            blocks.push(section("interface", "Interface"));
+            blocks.push(Block::Code {
+                code: SourceCode {
+                    language: "console".into(),
+                    code: format!("$ {command}\n{output}"),
+                    source: None,
+                    links: Vec::new(),
+                    defines: Vec::new(),
+                },
+            });
+        }
         let features = self.features_of(&area.folder);
         if !features.is_empty() {
             blocks.push(section("features", "Features"));
@@ -1141,7 +1422,7 @@ impl<'a> Context<'a> {
         if let Some(folder) = self.folders.get(&area.folder) {
             self.api_section(&mut blocks, folder);
         }
-        Page {
+        Ok(Page {
             id: area.id.clone(),
             title: area.title.clone(),
             kind: if area.entry.is_some() {
@@ -1152,7 +1433,7 @@ impl<'a> Context<'a> {
             source_url: None,
             source: area.readme.as_ref().map(ToString::to_string),
             blocks,
-        }
+        })
     }
 
     fn pickles_of_document(&self, document: &GherkinDocument) -> Vec<&'a Pickle> {
@@ -1188,8 +1469,10 @@ impl<'a> Context<'a> {
 
     /// The fixture a name means for a folder's scenarios: the one its tests folder defines, or
     /// the one the run knows by that name.
-    fn fixture(&self, name: &str, folder: &Utf8Path) -> Option<&'a FixtureInfo> {
-        let tests = folder.join(&self.project.configuration.tests);
+    /// The fixture a Feature's steps get for a name, as pytest finds it: the definition in the
+    /// folder nearest the Feature's file.
+    fn fixture(&self, name: &str, feature: &str) -> Option<&'a FixtureInfo> {
+        let place = Utf8Path::new(feature).parent().unwrap_or(Utf8Path::new(""));
         let named = || {
             self.run
                 .fixtures
@@ -1197,12 +1480,14 @@ impl<'a> Context<'a> {
                 .filter(move |fixture| fixture.name == name)
         };
         named()
-            .find(|fixture| {
-                fixture
-                    .path
-                    .as_ref()
-                    .is_some_and(|path| path.starts_with(&tests))
+            .filter_map(|fixture| {
+                let parent = Utf8Path::new(fixture.path.as_deref()?).parent()?;
+                place
+                    .starts_with(parent)
+                    .then_some((parent.components().count(), fixture))
             })
+            .max_by_key(|(depth, _)| *depth)
+            .map(|(_, fixture)| fixture)
             .or_else(|| named().next())
     }
 
@@ -1231,6 +1516,12 @@ impl<'a> Context<'a> {
 
     /// Where Kanon documents its own names, for a step definition's language.
     fn concept_links(language: &str, code: &str) -> Vec<CodeLink> {
+        // `target_fixture` is an argument of the keyword the step definition is decorated with.
+        let keyword = ["given", "when", "then"]
+            .into_iter()
+            .find(|keyword| code.contains(&format!("@{keyword}(")))
+            .unwrap_or("given");
+        let target_fixture = format!("kanon.steps.{keyword}");
         let (site, names): (&str, &[(&str, &str)]) = if language == "python" {
             (
                 KANON_PY_STEPS,
@@ -1238,7 +1529,7 @@ impl<'a> Context<'a> {
                     ("@given", "kanon.steps.given"),
                     ("@when", "kanon.steps.when"),
                     ("@then", "kanon.steps.then"),
-                    ("target_fixture", "kanon.steps.given"),
+                    ("target_fixture", &target_fixture),
                 ],
             )
         } else {
@@ -1269,13 +1560,13 @@ impl<'a> Context<'a> {
     fn name_links(
         &self,
         names: &[String],
-        folder: &Utf8Path,
+        feature: &str,
         support: &[kanon_imports::Declared],
         code: &str,
     ) -> Vec<CodeLink> {
         let mut links = Vec::new();
         for name in names {
-            let Some(fixture) = self.fixture(name, folder) else {
+            let Some(fixture) = self.fixture(name, feature) else {
                 continue;
             };
             let target = match (&fixture.library, &fixture.library_docs) {
@@ -1323,14 +1614,18 @@ impl<'a> Context<'a> {
         if !description.is_empty() {
             blocks.push(markdown(dedent(description)));
         }
-        let support = self.support_of(
-            &info.folder,
-            &self
-                .definitions_of(info)
-                .iter()
-                .filter_map(|definition| definition.source_reference.uri.clone())
-                .collect::<Vec<_>>(),
-        );
+        // Support code is what the files of its step definitions and fixtures declare.
+        let files: Vec<String> = self
+            .definitions_of(info)
+            .iter()
+            .filter_map(|definition| definition.source_reference.uri.clone())
+            .chain(
+                self.fixtures_of(info)
+                    .iter()
+                    .filter_map(|fixture| fixture.path.as_ref().map(ToString::to_string)),
+            )
+            .collect();
+        let support = self.support_of(&info.folder, &files);
         self.feature_children(&mut blocks, feature, info, &support);
         self.test_code(&mut blocks, info, &support);
         Page {
@@ -1465,7 +1760,7 @@ impl<'a> Context<'a> {
         blocks.push(heading(
             level,
             anchor.clone(),
-            vec![Inline::text(&scenario.name)],
+            scenario_title(scenario),
             true,
         ));
         // A scenario's own tags, under its heading: its decisions, then the project's tags.
@@ -1587,7 +1882,7 @@ impl<'a> Context<'a> {
         let source = kanon_imports::definition_source(&self.project.root, uri, line)?;
         let info_of = self.step_infos.get(definition.id.as_str());
         let fixtures: Vec<String> = info_of.map_or_default(|step| step.fixtures.clone());
-        let mut links = self.name_links(&fixtures, &info.folder, support, &source.code);
+        let mut links = self.name_links(&fixtures, &info.uri, support, &source.code);
         // A value an earlier step of the scenario returned leads to that step.
         for name in &fixtures {
             if let Some(setter) = trail
@@ -1628,14 +1923,8 @@ impl<'a> Context<'a> {
         })
     }
 
-    /// The end of a Feature's page: the fixtures its steps use, and what they are built from,
-    /// then the support code its steps and fixtures call.
-    fn test_code(
-        &self,
-        blocks: &mut Vec<Block>,
-        info: &FeatureInfo<'a>,
-        support: &[kanon_imports::Declared],
-    ) {
+    /// The project's fixtures a Feature's steps use, and those they are built from.
+    fn fixtures_of(&self, info: &FeatureInfo<'a>) -> Vec<&'a FixtureInfo> {
         let mut fixtures: Vec<&'a FixtureInfo> = Vec::new();
         let mut pending: Vec<String> = self
             .definitions_of(info)
@@ -1645,7 +1934,7 @@ impl<'a> Context<'a> {
             .collect();
         while !pending.is_empty() {
             let name = pending.remove(0);
-            let Some(fixture) = self.fixture(&name, &info.folder) else {
+            let Some(fixture) = self.fixture(&name, &info.uri) else {
                 continue;
             };
             if fixture.library.is_some() || fixtures.iter().any(|known| known.name == fixture.name)
@@ -1655,6 +1944,18 @@ impl<'a> Context<'a> {
             fixtures.push(fixture);
             pending.extend(fixture.uses.iter().cloned());
         }
+        fixtures
+    }
+
+    /// The end of a Feature's page: the fixtures its steps use, and what they are built from,
+    /// then the support code its steps and fixtures call.
+    fn test_code(
+        &self,
+        blocks: &mut Vec<Block>,
+        info: &FeatureInfo<'a>,
+        support: &[kanon_imports::Declared],
+    ) {
+        let fixtures = self.fixtures_of(info);
         let mut codes: Vec<String> = self
             .definitions_of(info)
             .iter()
@@ -1699,7 +2000,7 @@ impl<'a> Context<'a> {
             if let Some(doc) = &fixture.doc {
                 fixture_blocks.push(markdown(doc));
             }
-            let links = self.name_links(&fixture.uses, &info.folder, support, &source.code);
+            let links = self.name_links(&fixture.uses, &info.uri, support, &source.code);
             codes.push(source.code.clone());
             fixture_blocks.push(Block::Code {
                 code: SourceCode {
@@ -1715,47 +2016,69 @@ impl<'a> Context<'a> {
             blocks.push(section("fixtures", "Fixtures"));
             blocks.extend(fixture_blocks);
         }
-        self.support_section(blocks, info, support, &codes);
+        Self::support_section(blocks, support, &codes);
     }
 
     /// The support code the shown code mentions, and the support code that one mentions in turn.
     fn support_section(
-        &self,
         blocks: &mut Vec<Block>,
-        info: &FeatureInfo<'a>,
         support: &[kanon_imports::Declared],
         codes: &[String],
     ) {
-        let mut shown: Vec<&kanon_imports::Declared> = Vec::new();
-        let mut changed = true;
-        while changed {
-            changed = false;
-            for declared in support {
-                if shown.iter().any(|known| known.name == declared.name) {
-                    continue;
-                }
-                let used = codes.iter().any(|code| mentions(code, &declared.name))
-                    || shown
+        // What the page's code uses, and what that uses in turn; a class shows only the
+        // methods called, as each step definition and fixture is shown on the page using it.
+        let mut shown: Vec<(&kanon_imports::Declared, String)> = Vec::new();
+        loop {
+            let all: Vec<&str> = codes
+                .iter()
+                .map(String::as_str)
+                .chain(shown.iter().map(|(_, code)| code.as_str()))
+                .collect();
+            let next: Vec<(&kanon_imports::Declared, String)> = support
+                .iter()
+                .filter(|declared| {
+                    shown.iter().any(|(other, _)| other.name == declared.name)
+                        || all.iter().any(|code| mentions(code, &declared.name))
+                })
+                .map(|declared| {
+                    // What else the page shows calls it; its own code does not.
+                    let others: Vec<&str> = codes
                         .iter()
-                        .any(|known| mentions(&known.code, &declared.name));
-                if used {
-                    shown.push(declared);
-                    changed = true;
-                }
+                        .map(String::as_str)
+                        .chain(
+                            shown
+                                .iter()
+                                .filter(|(other, _)| other.name != declared.name)
+                                .map(|(_, code)| code.as_str()),
+                        )
+                        .collect();
+                    (declared, used_methods(declared, &others))
+                })
+                .collect();
+            let same = next.len() == shown.len()
+                && next
+                    .iter()
+                    .zip(&shown)
+                    .all(|((a, x), (b, y))| a.name == b.name && x == y);
+            shown = next;
+            if same {
+                break;
             }
         }
         if shown.is_empty() {
             return;
         }
-        shown.sort_by_key(|declared| support.iter().position(|known| known.name == declared.name));
         blocks.push(section("support-code", "Support code"));
-        for declared in shown {
+        for (declared, code) in shown {
             blocks.push(heading(
                 3,
                 support_anchor(&declared.name),
                 vec![Inline::code(&declared.name)],
                 true,
             ));
+            if let Some(doc) = &declared.doc {
+                blocks.push(markdown(doc));
+            }
             let others: Vec<CodeLink> = support
                 .iter()
                 .filter(|other| {
@@ -1770,12 +2093,11 @@ impl<'a> Context<'a> {
                     },
                 })
                 .collect();
-            let path = support_file(&self.project.root, &self.folders, &info.folder, declared);
             blocks.push(Block::Code {
                 code: SourceCode {
                     language: declared.language.into(),
-                    code: declared.code.clone(),
-                    source: path.map(|path| format!("{path}:{}", declared.line)),
+                    code,
+                    source: Some(format!("{}:{}", declared.path, declared.line)),
                     links: others,
                     defines: Vec::new(),
                 },
@@ -2014,10 +2336,10 @@ impl<'a> Context<'a> {
                         .any(|pickle| pickle.tags.iter().any(|candidate| candidate.name == tag))
                 })
                 .map(|scenario| {
-                    link(
-                        &scenario.name,
+                    vec![Inline::link(
+                        scenario_title(scenario),
                         Target::page(&feature.id, Some(feature.anchors[&scenario.id].clone())),
-                    )
+                    )]
                 })
                 .collect();
             if !items.is_empty() {
@@ -2045,49 +2367,77 @@ impl<'a> Context<'a> {
         }
     }
 
-    fn nav(&self, site: &Site) -> Vec<NavItem> {
-        let mut nav = vec![NavItem::page("Home", "index")];
-        // Custom documents keep the order of `docs.include`: a folder's documents in name
-        // order, a file where it is listed. Each lands in the section named after its folder.
-        let mut sections: Vec<(String, Vec<NavItem>)> = Vec::new();
+    /// "Guides": the custom documents, opened by `docs/index.md` when there is one. They keep
+    /// the order of `docs.include`: a folder's documents in name order, a file where it is
+    /// listed. Below the folder they all share, a document in a folder lands in a sub-section
+    /// named after it.
+    fn guides(&self, site: &Site) -> Option<NavItem> {
+        let mut documents: Vec<&Page> = Vec::new();
         for entry in &self.project.configuration.docs.include {
-            let mut documents: Vec<&Page> = site
+            let mut found: Vec<&Page> = site
                 .pages
                 .iter()
                 .filter(|page| {
                     page.kind == PageKind::Document
+                        && page.id != "guides/index"
                         && page.source.as_deref().is_some_and(|source| {
                             without_extension(source) == without_extension(entry.as_str())
                                 || source.starts_with(&format!("{entry}/"))
                         })
+                        && !documents.iter().any(|listed| listed.id == page.id)
                 })
                 .collect();
-            documents.sort_by(|a, b| a.id.cmp(&b.id));
-            for page in documents {
-                let folder = Utf8Path::new(&page.id)
-                    .parent()
-                    .unwrap_or(Utf8Path::new(""));
-                let name = folder.file_name().unwrap_or("Documents");
-                let mut letters = name.chars();
-                let label: String = letters
-                    .next()
-                    .map_or_default(|first| first.to_uppercase().chain(letters).collect());
-                let item = NavItem::page(&page.title, &page.id);
-                if sections
-                    .iter()
-                    .any(|(_, items)| items.iter().any(|existing| existing.page == item.page))
-                {
-                    continue;
-                }
-                match sections.iter_mut().find(|(existing, _)| *existing == label) {
-                    Some((_, items)) => items.push(item),
-                    None => sections.push((label, vec![item])),
-                }
+            found.sort_by(|a, b| a.id.cmp(&b.id));
+            documents.extend(found);
+        }
+        let folder = |page: &Page| -> Utf8PathBuf {
+            Utf8Path::new(&page.id)
+                .parent()
+                .map_or_default(Utf8Path::to_owned)
+        };
+        let shared = documents.iter().map(|page| folder(page)).reduce(|a, b| {
+            a.components()
+                .zip(b.components())
+                .take_while(|(x, y)| x == y)
+                .map(|(x, _)| x)
+                .collect()
+        });
+        let mut guides: Vec<NavItem> = Vec::new();
+        for page in documents {
+            let item = NavItem::page(&page.title, &page.id);
+            let below = shared.as_ref().and_then(|shared| {
+                folder(page)
+                    .strip_prefix(shared)
+                    .ok()
+                    .map(Utf8Path::to_owned)
+            });
+            let Some(name) = below.as_deref().and_then(Utf8Path::file_name) else {
+                guides.push(item);
+                continue;
+            };
+            let mut letters = name.chars();
+            let label: String = letters
+                .next()
+                .map_or_default(|first| first.to_uppercase().chain(letters).collect());
+            match guides
+                .iter_mut()
+                .find(|existing| existing.page.is_none() && existing.title == label)
+            {
+                Some(section) => section.children.push(item),
+                None => guides.push(NavItem::section(label, vec![item])),
             }
         }
-        for (label, children) in sections {
-            nav.push(NavItem::section(label, children));
-        }
+        let index = site.pages.iter().find(|page| page.id == "guides/index");
+        (index.is_some() || !guides.is_empty()).then(|| {
+            let mut section = NavItem::section("Guides", guides);
+            section.page = index.map(|page| page.id.clone());
+            section
+        })
+    }
+
+    fn nav(&self, site: &Site) -> Vec<NavItem> {
+        let mut nav = vec![NavItem::page("Home", "index")];
+        nav.extend(self.guides(site));
         let features = |folder: &Utf8Path| -> Vec<NavItem> {
             self.features_of(folder)
                 .iter()
@@ -2184,32 +2534,17 @@ fn first_line(code: &str) -> &str {
     &code[..end.min(code.len())]
 }
 
-/// The file a piece of support code is in, among the tests folder's files.
-fn support_file(
-    root: &Utf8Path,
-    folders: &BTreeMap<Utf8PathBuf, Folder>,
-    folder: &Utf8Path,
-    declared: &kanon_imports::Declared,
-) -> Option<String> {
-    let files = folders.get(folder)?;
-    files
-        .test_code
-        .iter()
-        .find(|file| {
-            kanon_imports::support_code(root, file.as_str())
-                .iter()
-                .any(|other| other.name == declared.name && other.line == declared.line)
-        })
-        .map(ToString::to_string)
-}
-
 /// The sections a site has, for its About page.
 #[derive(Clone, Copy)]
 #[allow(clippy::struct_excessive_bools)]
 struct Sections {
     entry_points: bool,
     internals: bool,
+    /// Whether a folder of Internals has scenarios.
+    internal_scenarios: bool,
     decisions: bool,
+    /// Whether the pages name the commit they come from.
+    commit: bool,
 }
 
 /// What this documentation is, how to read it and where each part comes from, for the sections
@@ -2223,10 +2558,14 @@ fn about_page(sections: Sections) -> Page {
         );
     }
     if sections.internals {
-        read.push(
-            "- **Internals**: the other folders of the code, what the entry points are built from, nested as they are. Their \
-             scenarios run one folder's code on its own.",
-        );
+        read.push(if sections.internal_scenarios {
+            "- **Internals**: the rest of the code, what the entry points are built from: its \
+             folders, nested as they are, and the modules of a folder that holds several. \
+             Their scenarios run one folder's code on its own."
+        } else {
+            "- **Internals**: the rest of the code, what the entry points are built from: its \
+             folders, nested as they are, and the modules of a folder that holds several."
+        });
     }
     read.push(
         "- A folder's page opens with its README and the folders it uses, lists its Features, \
@@ -2237,7 +2576,7 @@ fn about_page(sections: Sections) -> Page {
         "- Each **Feature** states a rule, then shows it with scenarios: examples that ran as \
          tests. In a step, the highlighted values are those its step definition received. Open \
          a step to see its step definition. The end of the page shows the fixtures its \
-         scenarios use and the support code they call; in the first line of shown code, their \
+         scenarios use and the support code they call; in the signature of shown code, their \
          names lead there.",
     );
     if sections.decisions {
@@ -2246,11 +2585,15 @@ fn about_page(sections: Sections) -> Page {
              that show it.",
         );
     }
+    let generated = if sections.commit {
+        "the day it was generated and the commit it comes from"
+    } else {
+        "the day it was generated"
+    };
     let text = format!(
         "This site is generated by [Kanon]({KANON_SITE}) from the project's code, its scenarios, \
          its READMEs and its decision records, after a run in which every scenario passed. It \
-         cannot describe behaviour the code does not have. Every page ends with the day it was \
-         generated and the commit it comes from.
+         cannot describe behaviour the code does not have. Every page ends with {generated}.
 
 ## How to read it
 
@@ -2261,8 +2604,8 @@ fn about_page(sections: Sections) -> Page {
 - **Home, guides and folder introductions**: the project's Markdown files, as written.
 - **Features and scenarios**: the `.feature` files beside the code, run by the project's test \
 runner.
-- **Step definitions, fixtures and support code**: the code of the tests folders, as the run \
-used it.
+- **Step definitions, fixtures and support code**: the project's test code, as the run used \
+it.
 - **Code**: the code's doc comments, and its source.
 ",
         read.join("\n")
@@ -2284,10 +2627,10 @@ fn document_id(path: &Utf8Path) -> String {
         .map_or(id.clone(), ToOwned::to_owned)
 }
 
-/// Points the links of hand-written Markdown at the pages their files became: a guide at
-/// `guides/…`, a decision record at `decisions/…`.
+/// Points the links of hand-written Markdown at the pages their files became, from the page
+/// each became: `docs/index.md` at `guides/index`, a decision record at `decisions/…`.
 fn relink_documents(site: &mut Site) {
-    let moved: HashMap<String, String> = site
+    let pages: HashMap<String, String> = site
         .pages
         .iter()
         .filter_map(|page| {
@@ -2295,8 +2638,7 @@ fn relink_documents(site: &mut Site) {
             let markdown = Utf8Path::new(source)
                 .extension()
                 .is_some_and(|extension| extension.eq_ignore_ascii_case("md"));
-            (markdown && without_extension(source) != page.id)
-                .then(|| (source.to_owned(), page.id.clone()))
+            markdown.then(|| (source.to_owned(), page.id.clone()))
         })
         .collect();
     let pattern = Regex::new(r"\]\(([^)#\s]+\.md)(#[^)\s]*)?\)").expect("valid pattern");
@@ -2321,7 +2663,7 @@ fn relink_documents(site: &mut Site) {
                         return found[0].to_owned();
                     }
                     let resolved = normalize(&base.join(target));
-                    match moved.get(resolved.as_str()) {
+                    match pages.get(resolved.as_str()) {
                         Some(id) => format!("]({}.md{anchor})", relative(&here, Utf8Path::new(id))),
                         None => found[0].to_owned(),
                     }
@@ -2505,6 +2847,37 @@ fn dedent(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_class_shows_the_methods_called() {
+        let root = std::env::temp_dir().join("kanon-used-methods");
+        let root = Utf8Path::from_path(&root).unwrap();
+        std::fs::create_dir_all(root).unwrap();
+        std::fs::write(
+            root.join("conftest.py"),
+            "class Shelf:\n    \"\"\"Keeps books.\"\"\"\n\n    def __init__(self) -> None:\n        self.books = []\n\n    def add(self, title: str) -> None:\n        self.books.append(self.clean(title))\n\n    def clean(self, title: str) -> str:\n        return title.strip()\n\n    # Reading the shelf.\n    def count(self) -> int:\n        return len(self.books)\n",
+        )
+        .unwrap();
+        let shelf = &kanon_imports::support_code(root, "conftest.py")[0];
+        // Only constructed: the code under test may call any of its methods.
+        assert_eq!(used_methods(shelf, &["Shelf()"]), shelf.code);
+        // Handed to other code, which may call any of its methods, whatever else is called.
+        assert_eq!(
+            used_methods(
+                shelf,
+                &["Library(shelf=Shelf(), name=\"x\")", "shelf.add(title)"]
+            ),
+            shelf.code
+        );
+        assert_eq!(
+            used_methods(shelf, &["new Library({ shelf: new Shelf() })"]),
+            shelf.code
+        );
+        assert_eq!(
+            used_methods(shelf, &["shelf.add(title)"]),
+            "class Shelf:\n    def __init__(self) -> None:\n        self.books = []\n\n    def add(self, title: str) -> None:\n        self.books.append(self.clean(title))\n\n    def clean(self, title: str) -> str:\n        return title.strip()\n\n    # …"
+        );
+    }
 
     #[test]
     fn values_and_placeholders() {

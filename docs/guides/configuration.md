@@ -14,8 +14,11 @@ decisions = "docs/decisions"            # the decision records' folder
 
 [docs]
 output = ".kanon"                       # where the page model, pages.json, is written
-include = []                            # documents or folders of documents, included in this order
+include = []                            # documents or folders of documents, the "Guides", in this order
 ```
+
+`docs/index.md`, when the project has one, opens "Guides"; the home page is always the root
+`README.md`.
 
 A project whose integration scenarios use services from Docker Compose names them:
 
@@ -31,13 +34,15 @@ page. Each one is declared, in the order its page takes in "Entry points":
 ```toml
 [[entrypoint]]
 name = "Command line"                   # the title of its page
-path = "src/shop/cli"                   # its folder
+path = "src/shop/cli"                   # its folder, or its file: "src/shop/cli.py"
 interface_docs = "shop --help"          # optional: where its interface is described
 ```
 
-Its integration scenarios drive it as a user would, and its page lists them in "Entry points". Its page
-shows `interface_docs` as a link when it is a URL or an absolute path, and as written
-otherwise, such as a command to run.
+Its integration scenarios drive it as a user would, and its page lists them in "Entry points". A file's
+scenarios are the `.feature` files of its folder named after it: `cli.feature` for `cli.py`. Its page
+shows `interface_docs` as a link when it is a URL or an absolute path. Otherwise it is a command:
+Kanon runs it in the project's folder when it writes the pages, and the page shows its output under
+"Interface". A command that fails stops the pages from being written.
 
 ## What no setting changes
 
@@ -47,10 +52,11 @@ steps call code outside their own folder: those are what Kanon is for.
 ## Doc comments
 
 Kanon runs each language's usual linter on doc comments itself; nothing needs installing or
-configuring beyond the style.
+configuring.
 
-- **Python**: pydoclint, in the docstring style set by `[tool.pydoclint]` in `pyproject.toml`
-  (`google`, `numpy` or `sphinx`; pydoclint's default is `numpy`). Kanon checks the arguments,
-  returns and raises sections, and leaves types to the signature.
+- **Python**: pydoclint, in the style each file's docstrings are written in: Google, NumPy or
+  Sphinx. A file whose docstrings have no sections is checked in the style set by
+  `[tool.pydoclint]` in `pyproject.toml` (pydoclint's default is `numpy`). Kanon checks the
+  arguments, returns and raises sections, and leaves types to the signature.
 - **TypeScript**: eslint-plugin-jsdoc's `check-param-names`, which matches `@param` names to
   the parameters.

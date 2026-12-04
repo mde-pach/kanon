@@ -5,7 +5,7 @@ mod python;
 mod source;
 mod typescript;
 
-pub use source::{Declared, Source, definition_source, fixture_types, support_code};
+pub use source::{Declared, Method, Source, definition_source, fixture_types, support_code};
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
@@ -155,7 +155,8 @@ pub fn check_step_imports(project: &Project, graph: &ImportGraph) -> Vec<Diagnos
         else {
             continue;
         };
-        let entry_point = project.entry_point(to.folder()).is_some();
+        let entry_point =
+            project.entry_point(to.folder()).is_some() || project.entry_point(&to.path).is_some();
         if import.type_only || to.test.is_some() || to.folder() == test.owner || entry_point {
             continue;
         }
@@ -299,6 +300,30 @@ mod tests {
             .push(kanon_configuration::EntryPoint {
                 name: "API".into(),
                 path: "src/app/api".into(),
+                interface_docs: None,
+            });
+        assert_eq!(messages(&project), Vec::<String>::new());
+    }
+
+    #[test]
+    fn steps_may_import_an_entry_point_that_is_a_file() {
+        let (_dir, mut project) = project(&[
+            ("src/app/__init__.py", ""),
+            ("src/app/tools/__init__.py", ""),
+            ("src/app/tools/cli.py", "def main() -> None: ...\n"),
+            ("src/app/web/__init__.py", ""),
+            (
+                "src/app/web/__tests__/integration/steps.py",
+                "from app.tools.cli import main\n",
+            ),
+        ]);
+        assert_eq!(messages(&project).len(), 1);
+        project
+            .configuration
+            .entry_points
+            .push(kanon_configuration::EntryPoint {
+                name: "Command line".into(),
+                path: "src/app/tools/cli.py".into(),
                 interface_docs: None,
             });
         assert_eq!(messages(&project), Vec::<String>::new());

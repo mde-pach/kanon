@@ -7,7 +7,7 @@ Kanon builds a project's documentation from what the rest of the framework keeps
 A reader discovering a system wants to know what it does before how it is built; someone working on it wants the code, and the test code beside the behaviour it checks. The documentation follows the source folders once, in this order:
 
 - **Home**: the project's README.
-- **Guides**: the project's own documents, included as written.
+- **Guides**: the project's own documents, included as written, in the order `kanon.toml` lists them. `docs/index.md`, when the project has one, opens the section. Below the folder the documents share, each folder of documents is a sub-section named after it.
 - **Entry points**: the [entry points](entry-points.md), the parts people or other programs use, each with its first sentence.
 - **Internals**: the other folders with code or scenarios, what the entry points are built from, nested as they are on disk, each with its first sentence. A single folder holding all the others, such as the project's package, opens this section with its README.
 - **A folder's page**: its path and the folders it uses, its README, its Features with their first sentence, then its **Code**.
@@ -19,9 +19,9 @@ Every page ends with the day it was generated, the commit, and the file it comes
 
 ## Steps, fixtures and support code
 
-Each step of a scenario is one line. Opening it shows the step definition that ran it: its doc comment, its code, and its file and line. The end of the Feature's page shows each **fixture** its scenarios use, with its doc comment and code, then the **support code** of its tests folder that the steps and fixtures call.
+Each step of a scenario is one line. Opening it shows the step definition that ran it: its doc comment, its code, and its file and line. The end of the Feature's page shows each **fixture** its scenarios use, with its doc comment and code, then the **support code** the steps and fixtures call, from their files: each with its doc comment, then its code. A class shows the methods the page's code calls, and those they call in turn; a comment marks where others are left out. A class whose methods the page never calls, such as a test double the code under test uses, is shown whole.
 
-In the first line of shown code, names lead where they are defined: a fixture or support code to the end of the page, a value an earlier step of the scenario returned (pytest-bdd's `target_fixture`) to that step, and Kanon's own names, such as `given` or `Given`, to their documentation.
+In the signature of shown code, names lead where they are defined: a fixture or support code to the end of the page, a value an earlier step of the scenario returned (pytest-bdd's `target_fixture`) to that step, and Kanon's own names, such as `given` or `Given`, to their documentation.
 
 ## Code
 

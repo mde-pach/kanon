@@ -21,7 +21,7 @@ ADR-0011 split Kanon into a core repository and one repository per language, and
 Chosen option: "Each package's own scenarios, beside each of its entry points", because tests sit next to what they test, and a package is tested through what it offers, as its users use it; the core is how the packages are built, which their users never see.
 
 * The repositories stay as ADR-0011 split them: `kanon` holds the Rust crates and Kanon's decision records; `kanon-py` and `kanon-ts` each hold their binding and their packages, build the core from a `core/` submodule, and are released on their own.
-* Every entry point of a package has its integration scenarios in its folder's `__tests__/integration/`: kanon-py's pytest plugin, step keywords, `kanon` command and MkDocs plugin; kanon-ts's `@kanon/vitest`, `@kanon/jest`, `@kanon/vitepress` and `@kanon/core`. They drive a sample project with what the package offers.
+* Every entry point of a package has its integration scenarios in its folder's `__tests__/integration/`: kanon-py's pytest plugin, step keywords, `kanon` command and MkDocs plugin; kanon-ts's `@kanon/vitest`, `@kanon/jest`, `@kanon/vitepress` and `kanon` command. They drive a sample project with what the package offers.
 * Nothing in a package points to the core: its `kanon.toml` covers its own code, and its site shows only its own folders, scenarios and decision records.
 * The core keeps no `.feature` files. It is tested with `cargo test`, and `scripts/compatibility.sh` runs each package's own scenarios against a change to the core before it is merged.
 * A step may import a declared entry point: what a project exposes is there for anyone to use, so a functional scenario stays a black-box test (refines ADR-0003).

@@ -6,10 +6,10 @@ Kanon keeps three kinds of hand-written text true: doc comments, READMEs and the
 
 Functions, classes and fixtures may carry the language's usual doc comments: Python docstrings, TSDoc. They are optional: a comment written only to satisfy a rule adds nothing. Where one exists, it is checked against the code it describes, so it can't document arguments that no longer exist (`doc-comment`):
 
-- in Python, its arguments, returns and raises sections, with [pydoclint](https://github.com/jsh9/pydoclint), in the style `[tool.pydoclint]` sets;
+- in Python, its arguments, returns and raises sections, with [pydoclint](https://github.com/jsh9/pydoclint), in the style each file's docstrings are written in (Google, NumPy or Sphinx);
 - in TypeScript, its `@param` names, with [eslint-plugin-jsdoc](https://github.com/gajus/eslint-plugin-jsdoc)'s `check-param-names`.
 
-Kanon runs these linters itself; nothing has to be installed or configured beyond the style.
+Kanon runs these linters itself; nothing has to be installed or configured.
 
 Doc comments are also documentation: each folder's [Code](documentation.md#code) is built from them, and a fixture's doc comment is shown at the end of the Feature pages that use it. The first sentence of a doc comment is used wherever a short summary is needed, so it is worth writing as one.
 

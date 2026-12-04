@@ -50,7 +50,7 @@ pub struct Page {
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, JsonSchema, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum PageKind {
-    /// The project's README, or `docs/index.md`.
+    /// The project's README.
     Home,
     /// A custom document, included as written.
     Document,

@@ -6,8 +6,8 @@ use std::fs;
 use camino::Utf8Path;
 use oxc_allocator::Allocator;
 use oxc_ast::ast::{
-    CallExpression, Declaration, Expression, ExpressionStatement, ObjectProperty, Statement,
-    TSSignature, TSType,
+    CallExpression, ClassElement, Declaration, Expression, ExpressionStatement,
+    MethodDefinitionKind, ObjectProperty, Statement, TSSignature, TSType,
 };
 use oxc_ast_visit::{Visit, walk};
 use oxc_parser::Parser;
@@ -154,13 +154,28 @@ fn typescript(file: &Utf8Path, text: &str, line: u32) -> Option<String> {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Declared {
     pub name: String,
+    /// Its file, relative to the project's root.
+    pub path: String,
+    /// A class's methods, each by its place in `code`, constructors aside.
+    pub methods: Vec<Method>,
+    /// Its doc comment, which `code` leaves out: the page shows it as text.
+    pub doc: Option<String>,
     pub line: u32,
     pub language: &'static str,
     pub code: String,
 }
 
-/// The support code of a file of a tests folder: its top-level classes and functions without
-/// decorators in Python; its classes, functions, interfaces and types in TypeScript.
+/// A method of a class, by the bytes of `Declared::code` it spans, its comments and decorators
+/// included.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Method {
+    pub name: String,
+    pub start: usize,
+    pub end: usize,
+}
+
+/// The support code of a file of a tests folder: its top-level classes, and its functions without
+/// decorators, in Python; its classes, functions, interfaces and types in TypeScript.
 #[must_use]
 pub fn support_code(root: &Utf8Path, path: &str) -> Vec<Declared> {
     let file = root.join(path);
@@ -174,6 +189,12 @@ pub fn support_code(root: &Utf8Path, path: &str) -> Vec<Declared> {
         }
         _ => Vec::new(),
     }
+    .into_iter()
+    .map(|declared| Declared {
+        path: path.to_owned(),
+        ..declared
+    })
+    .collect()
 }
 
 fn python_support(text: &str) -> Vec<Declared> {
@@ -186,20 +207,164 @@ fn python_support(text: &str) -> Vec<Declared> {
             Stmt::FunctionDef(function) if function.decorator_list.is_empty() => {
                 (function.name.to_string(), function.range())
             }
-            Stmt::ClassDef(class) if class.decorator_list.is_empty() => {
-                (class.name.to_string(), class.range())
-            }
+            // A class is support code with its decorators, such as `@dataclass`: decorators
+            // mark fixtures and step definitions only on functions.
+            Stmt::ClassDef(class) => (
+                class.name.to_string(),
+                class
+                    .decorator_list
+                    .first()
+                    .map_or(class.range(), |decorator| {
+                        ruff_text_size::TextRange::new(
+                            decorator.range().start(),
+                            class.range().end(),
+                        )
+                    }),
+            ),
             _ => continue,
         };
         let (start, end) = (range.start().to_usize(), range.end().to_usize());
+        // The docstring, as text; the code is shown without its lines.
+        let body = match statement {
+            Stmt::FunctionDef(function) => &function.body,
+            Stmt::ClassDef(class) => &class.body,
+            _ => continue,
+        };
+        let (doc, removed) = match body.first() {
+            Some(Stmt::Expr(expression)) => match expression.value.as_ref() {
+                Expr::StringLiteral(literal) => {
+                    let from = text[..expression.range().start().to_usize()]
+                        .rfind('\n')
+                        .map_or(0, |index| index + 1);
+                    let mut to = text[expression.range().end().to_usize()..]
+                        .find('\n')
+                        .map_or(text.len(), |index| {
+                            expression.range().end().to_usize() + index + 1
+                        });
+                    // The blank line that set it apart goes with it.
+                    if let Some(next) = text[to..].find('\n')
+                        && text[to..to + next].trim().is_empty()
+                    {
+                        to += next + 1;
+                    }
+                    (
+                        Some(clean_docstring(literal.value.to_str())),
+                        Some((from, to)),
+                    )
+                }
+                _ => (None, None),
+            },
+            _ => (None, None),
+        };
+        // Offsets in the code once the docstring's lines are out.
+        let shift = |at: usize| match removed {
+            Some((from, to)) if at >= to => at - (to - from),
+            _ => at,
+        };
+        let code = match removed {
+            Some((from, to)) => format!("{}{}", &text[start..from], &text[to.min(end)..end]),
+            None => text[start..end].to_owned(),
+        };
+        let methods = match statement {
+            Stmt::ClassDef(class) => class
+                .body
+                .iter()
+                .filter_map(|member| match member {
+                    Stmt::FunctionDef(function) if function.name.as_str() != "__init__" => {
+                        let from = function
+                            .decorator_list
+                            .first()
+                            .map_or(function.range().start(), |decorator| {
+                                decorator.range().start()
+                            })
+                            .to_usize();
+                        Some(Method {
+                            name: function.name.to_string(),
+                            start: shift(with_comments(text, from, "#")) - start,
+                            end: shift(function.range().end().to_usize()) - start,
+                        })
+                    }
+                    _ => None,
+                })
+                .collect(),
+            _ => Vec::new(),
+        };
         out.push(Declared {
+            path: String::new(),
+            methods,
+            doc,
             name,
             line: line_of(text, start),
             language: "python",
-            code: text[start..end].trim_end().to_owned(),
+            code: code.trim_end().to_owned(),
         });
     }
     out
+}
+
+/// A docstring's text, as `inspect.cleandoc` gives it: its first line, then the others without
+/// their common indentation.
+fn clean_docstring(value: &str) -> String {
+    let mut lines = value.lines();
+    let first = lines.next().unwrap_or_default().trim();
+    let rest: Vec<&str> = lines.collect();
+    let indent = rest
+        .iter()
+        .filter(|line| !line.trim().is_empty())
+        .map(|line| line.len() - line.trim_start().len())
+        .min()
+        .unwrap_or(0);
+    let mut out = vec![first.to_owned()];
+    out.extend(
+        rest.iter()
+            .map(|line| line.get(indent..).unwrap_or_default().trim_end().to_owned()),
+    );
+    out.join("\n").trim().to_owned()
+}
+
+/// A `/** … */` comment's text, without its delimiters and the `*` that open its lines.
+fn clean_doc_comment(comment: &str) -> String {
+    let inner = comment
+        .trim()
+        .trim_start_matches("/**")
+        .trim_end_matches("*/");
+    inner
+        .lines()
+        .map(|line| {
+            let line = line.trim_start();
+            line.strip_prefix("* ")
+                .or_else(|| line.strip_prefix('*'))
+                .unwrap_or(line)
+                .trim_end()
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+        .trim()
+        .to_owned()
+}
+
+/// Whether `text` holds `name` as a whole identifier.
+fn mentions_word(text: &str, name: &str) -> bool {
+    let part = |c: char| c.is_alphanumeric() || c == '_' || c == '$';
+    text.match_indices(name).any(|(at, _)| {
+        !text[..at].chars().next_back().is_some_and(part)
+            && !text[at + name.len()..].chars().next().is_some_and(part)
+    })
+}
+
+/// Where the comment lines right above `start` begin, each starting with `marker`: they belong
+/// to what follows them.
+fn with_comments(text: &str, start: usize, marker: &str) -> usize {
+    let line = text[..start].rfind('\n').map_or(0, |index| index + 1);
+    let mut at = line;
+    while at > 0 {
+        let previous = text[..at - 1].rfind('\n').map_or(0, |index| index + 1);
+        if !text[previous..at - 1].trim_start().starts_with(marker) {
+            break;
+        }
+        at = previous;
+    }
+    if at == line { start } else { at }
 }
 
 /// Where the doc comment right above `start` begins, or `start` when there is none.
@@ -219,38 +384,126 @@ fn typescript_support(file: &Utf8Path, text: &str) -> Vec<Declared> {
     let source_type = SourceType::from_path(file.as_std_path()).unwrap_or_default();
     let parsed = Parser::new(&allocator, text, source_type).parse();
     let mut out = Vec::new();
-    for statement in &parsed.program.body {
-        let (declaration, span) = match statement {
-            Statement::ExportDeclaration(export) => {
-                (declaration_name(&export.declaration), export.span)
-            }
-            Statement::ClassDeclaration(class) => {
-                (class.id.as_ref().map(|id| id.name.to_string()), class.span)
-            }
-            Statement::FunctionDeclaration(function) => (
-                function.id.as_ref().map(|id| id.name.to_string()),
-                function.span,
-            ),
-            Statement::TSInterfaceDeclaration(interface) => {
-                (Some(interface.id.name.to_string()), interface.span)
-            }
-            Statement::TSTypeAliasDeclaration(alias) => {
-                (Some(alias.id.name.to_string()), alias.span)
-            }
-            _ => continue,
-        };
-        let Some(name) = declaration else {
+    let body = &parsed.program.body;
+    for (index, statement) in body.iter().enumerate() {
+        let Some((name, span)) = typescript_declared(statement) else {
             continue;
         };
-        let start = with_doc_comment(text, span.start as usize);
+        // The doc comment, as text; the code starts at the declaration's own line.
+        let commented = with_doc_comment(text, span.start as usize);
+        let start = text[..span.start as usize]
+            .rfind('\n')
+            .map_or(0, |index| index + 1)
+            .max(commented);
+        let doc = (commented < start)
+            .then(|| clean_doc_comment(&text[commented..start]))
+            .filter(|doc| !doc.is_empty());
+        // A constant's test doubles are wired in by the calls right after it, such as
+        // `vi.mock(…)`: they are part of it.
+        let mut end = span.end as usize;
+        if matches!(statement, Statement::VariableDeclaration(_)) {
+            for next in &body[index + 1..] {
+                let Statement::ExpressionStatement(call) = next else {
+                    break;
+                };
+                if !mentions_word(
+                    &text[call.span.start as usize..call.span.end as usize],
+                    &name,
+                ) {
+                    break;
+                }
+                end = call.span.end as usize;
+            }
+        }
         out.push(Declared {
+            path: String::new(),
+            methods: typescript_methods(text, statement, start),
+            doc,
             name,
             line: line_of(text, start),
             language: "typescript",
-            code: text[start..span.end as usize].trim_end().to_owned(),
+            code: text[start..end].trim_end().to_owned(),
         });
     }
     out
+}
+
+/// The name and span of what a statement declares, when it is support code.
+fn typescript_declared(statement: &Statement<'_>) -> Option<(String, oxc_span::Span)> {
+    let (name, span) = match statement {
+        Statement::ExportDeclaration(export) => {
+            (declaration_name(&export.declaration), export.span)
+        }
+        Statement::ClassDeclaration(class) => {
+            (class.id.as_ref().map(|id| id.name.to_string()), class.span)
+        }
+        Statement::FunctionDeclaration(function) => (
+            function.id.as_ref().map(|id| id.name.to_string()),
+            function.span,
+        ),
+        Statement::TSInterfaceDeclaration(interface) => {
+            (Some(interface.id.name.to_string()), interface.span)
+        }
+        Statement::TSTypeAliasDeclaration(alias) => (Some(alias.id.name.to_string()), alias.span),
+        // A constant the tests share, such as test doubles; not `test.extend(…)`, which defines
+        // fixtures, shown as such.
+        Statement::VariableDeclaration(variable) => {
+            let [declarator] = variable.declarations.as_slice() else {
+                return None;
+            };
+            let defines_fixtures = matches!(
+                &declarator.init,
+                Some(Expression::CallExpression(call))
+                    if matches!(&call.callee, Expression::StaticMemberExpression(member)
+                        if member.property.name == "extend")
+            );
+            if defines_fixtures {
+                return None;
+            }
+            (
+                declarator
+                    .id
+                    .get_binding_identifier()
+                    .map(|id| id.name.to_string()),
+                variable.span,
+            )
+        }
+        _ => return None,
+    };
+    Some((name?, span))
+}
+
+/// A class's methods, constructors aside, by their place in its code from `start`.
+fn typescript_methods(text: &str, statement: &Statement<'_>, start: usize) -> Vec<Method> {
+    let class = match statement {
+        Statement::ClassDeclaration(class) => &**class,
+        Statement::ExportDeclaration(export) => match &export.declaration {
+            Declaration::ClassDeclaration(class) => &**class,
+            _ => return Vec::new(),
+        },
+        _ => return Vec::new(),
+    };
+    class
+        .body
+        .body
+        .iter()
+        .filter_map(|element| match element {
+            ClassElement::MethodDefinition(method)
+                if method.kind != MethodDefinitionKind::Constructor =>
+            {
+                Some(Method {
+                    name: method.key.static_name()?.as_str()?.to_owned(),
+                    start: with_comments(
+                        text,
+                        with_doc_comment(text, method.span.start as usize),
+                        "//",
+                    ) - start,
+                    end: method.span.end as usize - start,
+                })
+            }
+            _ => None,
+        })
+        .collect()
 }
 
 fn declaration_name(declaration: &Declaration<'_>) -> Option<String> {
@@ -358,7 +611,7 @@ mod tests {
         .unwrap();
         fs::write(
             root.join("conftest.py"),
-            "import pytest\n\n\nclass Shelf:\n    \"\"\"Keeps books.\"\"\"\n\n\n@pytest.fixture\ndef shelf() -> Shelf:\n    return Shelf()\n",
+            "import pytest\nfrom dataclasses import dataclass\n\n\nclass Shelf:\n    \"\"\"Keeps books.\"\"\"\n\n\n@dataclass\nclass Book:\n    title: str\n\n\n@pytest.fixture\ndef shelf() -> Shelf:\n    return Shelf()\n",
         )
         .unwrap();
         let typescript: Vec<(String, u32)> = support_code(root, "fixtures.ts")
@@ -367,13 +620,29 @@ mod tests {
             .collect();
         assert_eq!(
             typescript,
-            [("Shelf".to_owned(), 3), ("Results".to_owned(), 8)]
+            [("Shelf".to_owned(), 4), ("Results".to_owned(), 8)]
         );
-        let python: Vec<String> = support_code(root, "conftest.py")
+        // Its doc comment is text of its own; the code starts at the declaration.
+        let shelf = &support_code(root, "fixtures.ts")[0];
+        assert_eq!(shelf.doc.as_deref(), Some("Keeps books."));
+        assert!(shelf.code.starts_with("export class Shelf"));
+        let shelf = &support_code(root, "conftest.py")[0];
+        assert_eq!(shelf.doc.as_deref(), Some("Keeps books."));
+        assert_eq!(shelf.code, "class Shelf:");
+        // A decorated class is support code, its decorator included; a fixture is not.
+        let python: Vec<(String, String)> = support_code(root, "conftest.py")
             .into_iter()
-            .map(|declaration| declaration.name)
+            .map(|declaration| (declaration.name, declaration.code))
             .collect();
-        assert_eq!(python, ["Shelf"]);
+        assert_eq!(python[0].0, "Shelf");
+        assert_eq!(
+            python[1],
+            (
+                "Book".to_owned(),
+                "@dataclass\nclass Book:\n    title: str".to_owned()
+            )
+        );
+        assert_eq!(python.len(), 2);
         assert_eq!(
             fixture_types(root, "fixtures.ts"),
             [

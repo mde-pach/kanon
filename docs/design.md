@@ -245,7 +245,7 @@ The framework arranges pages from the project's files and a passing run, and ren
 
 ```text
 Home              the project's README.md
-Guides            the project's documents, included as written
+Guides            the project's documents, included as written, opened by docs/index.md
 Entry points      the entry points, each with its Features
 Internals         the other folders, nested as on disk, each with its Features
 Decisions         the index, then every record
@@ -352,8 +352,6 @@ The repositories and the conventions for naming their parts are in `repository-l
 - **Cost of per-test coverage.** How much slower unit runs get, and whether isolation is checked on every run or in CI only.
 - **Type-only imports in Python.** Which convention marks them, so the import rule can exempt them.
 - **pytest-bdd parameter names.** Pass Cucumber Expression values under the step function's own parameter names, not `arg0`.
-- **Docstring style.** Whether the framework fixes one Python docstring style or lets each project choose.
-- **Custom documents in the navigation.** How hand-written documents are grouped: one section, one section per folder of `docs/`, or another way.
 - **Rules in headings.** A Rule as a sub-heading pushes its scenarios one level deeper. The alternative is a labelled block, with scenarios kept at the same level.
 - **Tags other than `@adr-`.** Whether project tags get an index page.
 - **Collapsed blocks outside MkDocs.** What each later adapter uses for collapsed Examples blocks.
