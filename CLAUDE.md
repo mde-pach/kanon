@@ -14,7 +14,7 @@ Kanon is a documentation-and-testing framework for Python and TypeScript project
 
 All decisions are MADR records in `docs/decisions/`. The structural ones:
 
-- A core repository and one repository per language (ADR-0011, superseding ADR-0008): [kanon](https://github.com/mde-pach/kanon) (this one: the Rust crates, the shared features, the decision records), [kanon-py](https://github.com/mde-pach/kanon-py) and [kanon-ts](https://github.com/mde-pach/kanon-ts). Each package pins this repository as a Git submodule at `core/`.
+- A core repository and one repository per language (ADR-0011, superseding ADR-0008): [kanon](https://github.com/mde-pach/kanon) (this one: the Rust crates and the decision records), [kanon-py](https://github.com/mde-pach/kanon-py) and [kanon-ts](https://github.com/mde-pach/kanon-ts). Each package pins this repository as a Git submodule at `core/`.
 - Published names: `kanon` on PyPI (CLI, pytest plugin through `pytest11`, MkDocs plugin), and `@kanon/core`, `@kanon/vitest`, `@kanon/jest` and `@kanon/vitepress` on npm (ADR-0009).
 - Gherkin is parsed only by Cucumber's official parsers, in the packages. The core receives Cucumber Messages (ADR-0010).
 - The core writes the pages as a model (`pages.json`); each package renders it with its language's tools: MkDocs Material for Python, VitePress with TypeDoc for TypeScript (ADR-0012).
@@ -34,9 +34,9 @@ All decisions are MADR records in `docs/decisions/`. The structural ones:
 
 ## Working on Kanon
 
-- Kanon's behaviour is the shared `.feature` files in `compatibility/features/`. A change to behaviour starts there, then the core, then each package moves its pin to the new core commit.
-- `cargo test` and `cargo clippy --all-targets -- -D warnings` for the core. `scripts/compatibility.sh` runs the shared features through both packages against this checkout, then `kanon check` on the core; CI runs it on every change. The core's site is the README, guides and decision records, written by hand and built with plain VitePress (`bun run docs:build`); Kanon does not generate it.
-- Each package's own CI runs the shared features with its steps, `kanon check` on itself, and builds its site from a passing run.
+- Each package tests what it offers with its own scenarios, beside its entry points (ADR-0016); nothing in a package points to the core. A change to behaviour changes those scenarios and the core, then each package moves its pin to the new core commit.
+- `cargo test` and `cargo clippy --all-targets -- -D warnings` for the core. `scripts/compatibility.sh` runs each package's own scenarios against this checkout, then `kanon check` on the core; CI runs it on every change. The core's site is the README, guides and decision records, written by hand and built with plain VitePress (`bun run docs:build`); Kanon does not generate it.
+- Each package's own CI runs its scenarios, `kanon check` on itself, and builds its site from a passing run.
 - Releases run only on version tags, and need the owner's go.
 
 ## Dogfooding

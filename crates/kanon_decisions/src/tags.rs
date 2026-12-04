@@ -88,9 +88,11 @@ fn collect(document: &GherkinDocument, uses: &mut Vec<TagUse>) {
     add(&feature.tags, all);
 }
 
-/// Every accepted record is tagged by a scenario; no tag points at a superseded or missing record.
+/// Every accepted record is tagged by a scenario, in a project that has scenarios; no tag points at
+/// a superseded or missing record. A project without scenarios, such as a library tested only
+/// through the projects that use it, has nothing to tag its records with.
 #[must_use]
-pub fn check_tags(records: &[Record], uses: &[TagUse]) -> Vec<Diagnostic> {
+pub fn check_tags(records: &[Record], uses: &[TagUse], has_scenarios: bool) -> Vec<Diagnostic> {
     let by_number: BTreeMap<u32, &Record> = records
         .iter()
         .map(|record| (record.number, record))
@@ -120,7 +122,8 @@ pub fn check_tags(records: &[Record], uses: &[TagUse]) -> Vec<Diagnostic> {
             Some(_) => {}
         }
     }
-    for record in records.iter().filter(|record| !record.is_superseded()) {
+    let accepted = records.iter().filter(|record| !record.is_superseded());
+    for record in accepted.filter(|_| has_scenarios) {
         if !uses
             .iter()
             .any(|tag| tag.number == record.number && tag.scenarios > 0)
@@ -203,7 +206,7 @@ mod tests {
             record(2, Status::SupersededBy(3)),
             record(3, Status::Accepted),
         ];
-        let diagnostics = check_tags(&records, &[tag(2), tag(3), tag(9)]);
+        let diagnostics = check_tags(&records, &[tag(2), tag(3), tag(9)], true);
         assert_eq!(
             rules(&diagnostics),
             [
@@ -212,6 +215,16 @@ mod tests {
                 "docs/decisions/0001-x.md: untagged-decision: No scenario is tagged @adr-0001.",
             ]
         );
+    }
+
+    #[test]
+    fn a_project_without_scenarios_has_nothing_to_tag() {
+        let records = [record(1, Status::Accepted)];
+        assert_eq!(
+            rules(&check_tags(&records, &[], false)),
+            Vec::<String>::new()
+        );
+        assert_eq!(rules(&check_tags(&records, &[], true)).len(), 1);
     }
 
     #[test]

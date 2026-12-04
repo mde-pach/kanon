@@ -44,9 +44,9 @@ Each package parses `.feature` files with Cucumber's official Gherkin parser for
 
 After a run, a package sends the core a **run report**: the Cucumber Messages of the run (scenarios, steps, results, step definitions) and what the runner knows of steps and fixtures (their doc comments, the fixtures they use). From a passing run, the core writes the **page model**, `pages.json`, which each package renders with its own documentation tool.
 
-## One behaviour, proved in both languages
+## Each package tested as it is used
 
-Kanon's own behaviour is a single set of `.feature` files, kept in the core: the shared features. Both packages run all of them, each with its own step definitions and fixtures. A change to Kanon starts there, is made in the core, and reaches each package when it moves its copy of the core, a Git submodule, to the new commit. Every change to the core is run against both packages before it is merged.
+Each package tests what it offers, the way its users use it: every entry point, such as the pytest plugin or `@kanon/vitest`, has its scenarios beside it, which drive a sample project. The core is how the packages are built, and it is tested with Rust's own tests. A change to the core reaches each package when the package moves its copy of the core, a Git submodule, to the new commit, and every change to the core is run against both packages' scenarios before it is merged.
 
 ## Published names
 

@@ -201,9 +201,16 @@ pub fn check(project: &Project, messages: &Messages) -> Vec<Diagnostic> {
     let (records, record_errors) =
         kanon_decisions::read_records(&project.root, &project.configuration.decisions);
     diagnostics.extend(record_errors);
+    let has_scenarios = messages.documents.iter().any(|document| {
+        document
+            .feature
+            .as_ref()
+            .is_some_and(|feature| !feature.children.is_empty())
+    });
     diagnostics.extend(kanon_decisions::check_tags(
         &records,
         &kanon_decisions::tag_uses(messages),
+        has_scenarios,
     ));
     diagnostics.extend(kanon_decisions::check_code(project));
     diagnostics.extend(kanon_pages::check_links(project, &records));

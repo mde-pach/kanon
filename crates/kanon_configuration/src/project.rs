@@ -171,13 +171,13 @@ impl Project {
         folders
     }
 
-    /// The declared entry point whose folder is `folder`.
+    /// The declared entry point at `path`: a folder, or a file such as a command's module.
     #[must_use]
-    pub fn entry_point(&self, folder: &Utf8Path) -> Option<&crate::EntryPoint> {
+    pub fn entry_point(&self, path: &Utf8Path) -> Option<&crate::EntryPoint> {
         self.configuration
             .entry_points
             .iter()
-            .find(|entry| entry.path == folder)
+            .find(|entry| entry.path == path)
     }
 
     /// Checks the layout rules: what a tests folder may hold, where scenarios sit, and that
@@ -218,12 +218,12 @@ impl Project {
             }
         }
         for entry in &self.configuration.entry_points {
-            if !self.root.join(&entry.path).is_dir() {
+            if !self.root.join(&entry.path).exists() {
                 diagnostics.push(Diagnostic::new(
                     "entry-point-missing",
                     "kanon.toml",
                     format!(
-                        "The entry point \"{}\" is declared at {}, which is not a folder.",
+                        "The entry point \"{}\" is declared at {}, which does not exist.",
                         entry.name, entry.path
                     ),
                 ));

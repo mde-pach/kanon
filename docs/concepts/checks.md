@@ -9,6 +9,7 @@ Conventions written down as guidelines are learned slowly and broken quietly. Ka
 - `tests-folder-content`: a [tests folder](tests-folders.md) holds only `.feature` files, step definitions and fixtures;
 - `scenario-level`: a `.feature` file sits in `unit/` or `integration/`;
 - `entry-point-missing`: a declared [entry point](entry-points.md) exists;
+- `testpaths`: the test runner's own settings, such as pytest's `testpaths`, leave out no tests folder, so a plain run runs every scenario;
 - `step-imports`: [steps call only their own folder](isolation.md#steps-call-only-their-own-folder);
 - `decision-record`, `untagged-decision`, `unknown-decision-tag`, `superseded-decision-tag`, `decision-in-code`: [decision records](decisions.md) are well formed and held by scenarios;
 - `doc-comment`: [doc comments](doc-comments.md) match their code;
